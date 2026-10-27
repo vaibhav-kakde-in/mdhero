@@ -3,6 +3,7 @@ import DOMPurify from "dompurify";
 import taskLists from "markdown-it-task-lists";
 import anchor from "markdown-it-anchor";
 import texmath from "markdown-it-texmath";
+import footnote from "markdown-it-footnote";
 import katex from "katex";
 import hljs from "highlight.js/lib/core";
 import { convertFileSrc } from "@tauri-apps/api/core";
@@ -269,6 +270,13 @@ function addDirPlugin(mdInstance: MarkdownIt) {
   });
 }
 
+function addFootnotes(mdInstance: MarkdownIt) {
+  mdInstance.use(footnote);
+  // A bare superscript number, as GitHub shows it, rather than the plugin's `[1]`
+  // or `[1:1]` for a note cited twice.
+  mdInstance.renderer.rules.footnote_caption = (tokens, idx) => String(tokens[idx].meta.id + 1);
+}
+
 /**
  * Build the one markdown-it instance every render goes through. There used to
  * be two copies of this setup (here and a fallback in `renderFull`), so an
@@ -299,6 +307,7 @@ function buildRenderer(): MarkdownIt {
   });
 
   instance.use(taskLists, { enabled: false, label: true });
+  addFootnotes(instance);
   instance.use(anchor, { permalink: false, slugify: slugifyHeading });
   addSourceLinePlugin(instance);
   addDirPlugin(instance);
