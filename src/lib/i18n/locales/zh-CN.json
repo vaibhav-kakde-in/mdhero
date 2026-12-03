@@ -336,6 +336,7 @@
     "quit": "退出 MDHero",
     "open": "打开...",
     "pasteMarkdown": "粘贴 Markdown...",
+    "saveAs": "另存为...",
     "print": "打印...",
     "closeTab": "关闭标签页",
     "find": "查找...",
@@ -352,6 +353,8 @@
   },
   "files": {
     "openFailed": "无法打开文件：{err}",
-    "untitled": "未命名"
+    "untitled": "未命名",
+    "saveAsNotText": "MDHero 只能保存 Markdown 或文本文件。请在“{name}”末尾加上 .md 后重试。",
+    "saveAsOpenElsewhere": "“{name}”已在另一个标签页中打开。请先关闭该标签页，或换一个名称。"
   }
 }

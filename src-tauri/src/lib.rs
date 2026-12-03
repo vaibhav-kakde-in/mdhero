@@ -185,6 +185,9 @@ pub fn run() {
                         "print" => {
                             let _ = window.eval("window.__mdhero_print?.()");
                         }
+                        "save_as" => {
+                            let _ = window.eval("window.__mdhero_save_as?.()");
+                        }
                         "check_updates" => {
                             let _ = window.eval("window.__mdhero_check_updates?.()");
                         }
