@@ -97,6 +97,18 @@ describe("suggestSaveAsName", () => {
     expect(suggestSaveAsName("   ")).toBe("Untitled.md");
   });
 
+  it("replaces characters Windows forbids, so a pasted tab's name is valid everywhere", () => {
+    // A pasted tab is named after the time; the colon is illegal on Windows.
+    expect(suggestSaveAsName("Pasted — 11:32 PM")).toBe("Pasted — 11-32 PM.md");
+    expect(suggestSaveAsName('a<b>c"d|e?f*g')).toBe("a-b-c-d-e-f-g.md");
+    expect(suggestSaveAsName("tab\u0001name")).toBe("tab-name.md");
+  });
+
+  it("drops trailing dots and spaces, which Windows also refuses", () => {
+    expect(suggestSaveAsName("notes. . ")).toBe("notes.md");
+    expect(suggestSaveAsName("...")).toBe("Untitled.md");
+  });
+
   it("drops any folder part, so the dialog opens on a name and not a path", () => {
     expect(suggestSaveAsName("https://example.com/docs/guide.md")).toBe("guide.md");
   });

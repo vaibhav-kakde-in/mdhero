@@ -151,9 +151,19 @@ export function checkSaveAsTarget(
 }
 
 /** The name Save As offers for a tab with no file yet: its own name if that is
- *  already a Markdown/text file name, else that name (or Untitled) plus `.md`. */
+ *  already a Markdown/text file name, else that name (or Untitled) plus `.md`.
+ *
+ *  Characters Windows forbids in a file name are replaced with "-", along with
+ *  trailing dots and spaces. A pasted tab is named after the time
+ *  ("Pasted — 11:32 PM"), and offering that colon made every Save As of a
+ *  pasted tab on Windows start from a name its dialog refuses. */
 export function suggestSaveAsName(fileName: string): string {
-  const name = basename(fileName || "").trim() || translate("files.untitled");
+  const cleaned = basename(fileName || "")
+    // eslint-disable-next-line no-control-regex
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-")
+    .replace(/[. ]+$/, "")
+    .trim();
+  const name = cleaned || translate("files.untitled");
   const dot = name.lastIndexOf(".");
   const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
   return (SAVE_AS_EXTENSIONS as readonly string[]).includes(ext) ? name : `${name}.md`;
