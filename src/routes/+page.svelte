@@ -11,8 +11,13 @@
     openFileDialog,
     openWithSystem,
     pathExists,
+    resolvePath,
     saveAsNewDocument,
     saveFile,
+    saveTabAs,
+    chooseSaveAsPath,
+    checkSaveAsTarget,
+    suggestSaveAsName,
     unwatchFile,
   } from "$lib/tauri/files";
   import { showToast } from "$lib/stores/toast";
@@ -363,35 +368,81 @@
         }
         await saveFile(tab.filePath, tab.editContent);
       }
-      const baseDir = getBaseDir(targetPath);
-      const result = renderFull(tab.editContent, baseDir);
-      await allowAssets(result.assetPaths, targetPath);
-      tabStore.markSaved(tab.id);
-      tabStore.updateTabContent(
-        targetPath,
-        tab.editContent,
-        result.html,
-        result.frontmatter,
-        result.wordCount
-      );
-      // Sync docStore so the rendered view reflects the saved content immediately
-      // when the user toggles out of edit mode (the tab-sync $effect only fires on
-      // active-tab change, not on content updates of the same tab).
-      docStore.set({
-        filePath: targetPath,
-        fileName: targetName,
-        content: tab.editContent,
-        renderedHtml: result.html,
-        frontmatter: result.frontmatter,
-        wordCount: result.wordCount,
-        loading: false,
-        error: null,
-      });
+      await finishSave(tab, targetPath, targetName);
       return true;
     } catch (err) {
       console.error("Save failed:", err);
       alert(translate("page.saveFailed", { err: String(err) }));
       return false;
+    }
+  }
+
+  /** After a write: mark the tab saved and re-render it from its (possibly new)
+   *  location, so relative images resolve against the folder it now lives in. */
+  async function finishSave(tab: Tab, targetPath: string, targetName: string): Promise<void> {
+    const baseDir = getBaseDir(targetPath);
+    const result = renderFull(tab.editContent, baseDir);
+    await allowAssets(result.assetPaths, targetPath);
+    tabStore.markSaved(tab.id);
+    tabStore.updateTabContent(
+      targetPath,
+      tab.editContent,
+      result.html,
+      result.frontmatter,
+      result.wordCount
+    );
+    // Sync docStore so the rendered view reflects the saved content immediately
+    // when the user toggles out of edit mode (the tab-sync $effect only fires on
+    // active-tab change, not on content updates of the same tab).
+    docStore.set({
+      filePath: targetPath,
+      fileName: targetName,
+      content: tab.editContent,
+      renderedHtml: result.html,
+      frontmatter: result.frontmatter,
+      wordCount: result.wordCount,
+      loading: false,
+      error: null,
+    });
+  }
+
+  /** One Save As at a time: the menu accelerator and the keydown fallback can
+   *  both see the same keystroke, and two dialogs must never be open at once. */
+  let saveAsInFlight = false;
+
+  /**
+   * File → Save As… (Cmd/Ctrl+Shift+S, #164). Writes the tab's current text,
+   * saved or not, to a file the user picks and moves the tab there. The old
+   * file is not touched. Returns true when something was written.
+   */
+  async function handleSaveAs(tab: Tab): Promise<boolean> {
+    if (saveAsInFlight) return false;
+    saveAsInFlight = true;
+    try {
+      const onDisk = !/^(new|paste|url):\/\//.test(tab.filePath);
+      const picked = await chooseSaveAsPath(onDisk ? tab.filePath : suggestSaveAsName(tab.fileName));
+      if (!picked) return false; // cancelled: nothing changes
+      const chosen = await resolvePath(picked).catch(() => picked);
+      const others = $tabs.filter((t) => t.id !== tab.id).map((t) => t.filePath);
+      const check = checkSaveAsTarget(chosen, onDisk ? tab.filePath : null, others);
+      if (check === "same-file") return await handleSave(tab);
+      if (check === "not-text") {
+        alert(translate("files.saveAsNotText", { name: basename(chosen) }));
+        return false;
+      }
+      if (check === "open-in-other-tab") {
+        alert(translate("files.saveAsOpenElsewhere", { name: basename(chosen) }));
+        return false;
+      }
+      const bound = await saveTabAs(tab.id, tab.filePath, chosen, tab.editContent);
+      await finishSave(tab, bound, basename(bound));
+      return true;
+    } catch (err) {
+      console.error("Save As failed:", err);
+      alert(translate("page.saveFailed", { err: String(err) }));
+      return false;
+    } finally {
+      saveAsInFlight = false;
     }
   }
 
@@ -634,6 +685,10 @@
     };
     (window as any).__mdhero_print = () => {
       printDocument();
+    };
+    // File > Save As… (Cmd/Ctrl+Shift+S, #164).
+    (window as any).__mdhero_save_as = () => {
+      if (activeTab) void handleSaveAs(activeTab);
     };
     (window as any).__mdhero_zen = () => {
       zenMode = !zenMode;
@@ -967,6 +1022,15 @@
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === "e") {
       e.preventDefault();
       handleEditToggle();
+      return;
+    }
+
+    // Cmd+Shift+S Save As (#164). The File menu carries the same accelerator
+    // and normally consumes the key first; this covers the webview having
+    // focus without the menu seeing it. handleSaveAs ignores a second trigger.
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      if (activeTab) void handleSaveAs(activeTab);
       return;
     }
 

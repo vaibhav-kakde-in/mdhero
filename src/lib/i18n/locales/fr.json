@@ -338,6 +338,7 @@
     "quit": "Quitter MDHero",
     "open": "Ouvrir...",
     "pasteMarkdown": "Coller le Markdown...",
+    "saveAs": "Enregistrer sous...",
     "print": "Imprimer...",
     "closeTab": "Fermer l'onglet",
     "find": "Rechercher...",
@@ -354,6 +355,8 @@
   },
   "files": {
     "openFailed": "Impossible d'ouvrir le fichier : {err}",
-    "untitled": "Sans titre"
+    "untitled": "Sans titre",
+    "saveAsNotText": "MDHero ne peut enregistrer que des fichiers Markdown ou texte. Ajoutez .md à la fin de « {name} » et réessayez.",
+    "saveAsOpenElsewhere": "« {name} » est déjà ouvert dans un autre onglet. Fermez d'abord cet onglet ou choisissez un autre nom."
   }
 }

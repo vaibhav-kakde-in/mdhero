@@ -338,6 +338,7 @@
     "quit": "MDHero beenden",
     "open": "Öffnen...",
     "pasteMarkdown": "Markdown einfügen...",
+    "saveAs": "Speichern unter...",
     "print": "Drucken...",
     "closeTab": "Tab schließen",
     "find": "Suchen...",
@@ -354,6 +355,8 @@
   },
   "files": {
     "openFailed": "Datei konnte nicht geöffnet werden: {err}",
-    "untitled": "Unbenannt"
+    "untitled": "Unbenannt",
+    "saveAsNotText": "MDHero kann nur Markdown- oder Textdateien speichern. Hängen Sie .md an „{name}“ an und versuchen Sie es erneut.",
+    "saveAsOpenElsewhere": "„{name}“ ist bereits in einem anderen Tab geöffnet. Schließen Sie zuerst diesen Tab oder wählen Sie einen anderen Namen."
   }
 }

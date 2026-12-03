@@ -338,6 +338,7 @@
     "quit": "Salir de MDHero",
     "open": "Abrir...",
     "pasteMarkdown": "Pegar Markdown...",
+    "saveAs": "Guardar como...",
     "print": "Imprimir...",
     "closeTab": "Cerrar pestaña",
     "find": "Buscar...",
@@ -354,6 +355,8 @@
   },
   "files": {
     "openFailed": "No se pudo abrir el archivo: {err}",
-    "untitled": "Sin título"
+    "untitled": "Sin título",
+    "saveAsNotText": "MDHero solo puede guardar archivos Markdown o de texto. Añade .md al final de «{name}» e inténtalo de nuevo.",
+    "saveAsOpenElsewhere": "«{name}» ya está abierto en otra pestaña. Cierra primero esa pestaña o elige otro nombre."
   }
 }

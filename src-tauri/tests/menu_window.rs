@@ -82,11 +82,21 @@ fn run() {
     assert_eq!(print.text().unwrap(), "Print...");
     assert!(print.is_enabled().unwrap(), "File > Print should be enabled");
 
+    // File > Save As (#164) must exist and be enabled; its id is what lib.rs
+    // routes to the frontend's __mdhero_save_as.
+    let save_as = file
+        .get("save_as")
+        .expect("File > Save As should exist");
+    let save_as = save_as.as_menuitem().expect("File > Save As should be a plain item");
+    assert_eq!(save_as.text().unwrap(), "Save As...");
+    assert!(save_as.is_enabled().unwrap(), "File > Save As should be enabled");
+
     // A translated menu (Settings → Language) must keep the tiling id: the
     // label changes, the id macOS looks for does not.
     let labels = mdhero_lib::menu::MenuLabels::from([
         ("menu.window".to_string(), "Fenêtre".to_string()),
         ("menu.print".to_string(), "Imprimer...".to_string()),
+        ("menu.saveAs".to_string(), "Enregistrer sous...".to_string()),
     ]);
     let localized = mdhero_lib::menu::create_menu_with_labels(app.handle(), &labels)
         .expect("localized menu should build");
@@ -101,6 +111,13 @@ fn run() {
         .find_map(|item| item.as_submenu()?.get("print"))
         .expect("the localized menu should still have File > Print");
     assert_eq!(print.as_menuitem().unwrap().text().unwrap(), "Imprimer...");
+    let save_as = localized
+        .items()
+        .unwrap()
+        .into_iter()
+        .find_map(|item| item.as_submenu()?.get("save_as"))
+        .expect("the localized menu should still have File > Save As");
+    assert_eq!(save_as.as_menuitem().unwrap().text().unwrap(), "Enregistrer sous...");
 
-    println!("ok: Window submenu present with tiling id; Edit > Find preserved; File > Print present; labels localize");
+    println!("ok: Window submenu present with tiling id; Edit > Find preserved; File > Print and Save As present; labels localize");
 }

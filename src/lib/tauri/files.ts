@@ -106,19 +106,94 @@ export function newDocument(): void {
  * dialog (caller should leave the tab dirty and in the editor).
  */
 export async function saveAsNewDocument(tabId: string, content: string): Promise<string | null> {
+  const chosen = await chooseSaveAsPath(suggestSaveAsName(translate("files.untitled")));
+  if (!chosen) return null;
+  return saveTabAs(tabId, null, chosen, content);
+}
+
+/**
+ * Extensions Save As will write. Mirrors `ALLOWED_TEXT_EXTENSIONS` in
+ * src-tauri/src/commands.rs, which is the real guard (security invariant 3):
+ * this copy only lets the app explain a refusal before the backend makes it.
+ * Never widen this list without widening, and justifying, the Rust one.
+ */
+export const SAVE_AS_EXTENSIONS = ["md", "markdown", "mdown", "mkd", "mdx", "txt", "text"] as const;
+
+/** Why a Save As target is refused, or "ok" / "same-file". */
+export type SaveAsTargetCheck = "ok" | "same-file" | "open-in-other-tab" | "not-text";
+
+/**
+ * Decide what Save As may do with the path the user picked (#164).
+ *
+ * - `not-text`: the name has no Markdown/text extension. The backend would
+ *   refuse the write anyway; refusing here gives a message the user can act on.
+ *   The extension is never appended for them: the dialog's overwrite warning
+ *   only covered the name they typed, so `notes` → `notes.md` could silently
+ *   replace a file nobody agreed to replace.
+ * - `same-file`: the picked path is the tab's own file, so this is a plain save.
+ * - `open-in-other-tab`: another tab already shows that file. Saving over it
+ *   would leave two tabs bound to one path, each able to overwrite the other.
+ *
+ * `chosen` must already be resolved the same way tab paths are (resolvePath).
+ */
+export function checkSaveAsTarget(
+  chosen: string,
+  currentPath: string | null,
+  otherOpenPaths: readonly string[]
+): SaveAsTargetCheck {
+  const name = basename(chosen);
+  const dot = name.lastIndexOf(".");
+  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  if (!(SAVE_AS_EXTENSIONS as readonly string[]).includes(ext)) return "not-text";
+  if (currentPath !== null && chosen === currentPath) return "same-file";
+  if (otherOpenPaths.includes(chosen)) return "open-in-other-tab";
+  return "ok";
+}
+
+/** The name Save As offers for a tab with no file yet: its own name if that is
+ *  already a Markdown/text file name, else that name (or Untitled) plus `.md`. */
+export function suggestSaveAsName(fileName: string): string {
+  const name = basename(fileName || "").trim() || translate("files.untitled");
+  const dot = name.lastIndexOf(".");
+  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  return (SAVE_AS_EXTENSIONS as readonly string[]).includes(ext) ? name : `${name}.md`;
+}
+
+/** Ask where to save. Resolves to the picked absolute path, or null on cancel. */
+export async function chooseSaveAsPath(defaultPath: string): Promise<string | null> {
   const chosen = await save({
-    defaultPath: `${translate("files.untitled")}.md`,
+    defaultPath,
     filters: [{ name: "Markdown", extensions: ["md", "markdown", "mdown", "mkd"] }],
   });
-  if (!chosen) return null;
+  return chosen || null;
+}
 
-  const fileName = basename(chosen);
+/**
+ * Write `content` to `chosen` and move the tab there (#164). The old file is
+ * left exactly as it was on disk, which is what Save As means everywhere.
+ * The write comes first: if it fails, the tab still points at its old file
+ * and nothing else has changed.
+ *
+ * Returns the path the tab is now bound to. It is resolved again after the
+ * write, because only an existing file canonicalizes: binding the dialog's
+ * `/tmp/x.md` while openFile would bind `/private/tmp/x.md` lets the same file
+ * open twice.
+ */
+export async function saveTabAs(
+  tabId: string,
+  oldPath: string | null,
+  chosen: string,
+  content: string
+): Promise<string> {
   await saveFile(chosen, content);
-  tabStore.rebindPath(tabId, chosen, fileName);
-  watchFile(chosen);
-  addRecentFile(chosen, fileName);
+  const bound = await resolvePath(chosen).catch(() => chosen);
+  const fileName = basename(bound);
+  if (oldPath !== null) unwatchFile(oldPath);
+  tabStore.rebindPath(tabId, bound, fileName);
+  watchFile(bound);
+  addRecentFile(bound, fileName);
   getCurrentWindow().setTitle(`${fileName} — MDHero`).catch(() => {});
-  return chosen;
+  return bound;
 }
 
 export async function openFileDialog(): Promise<void> {

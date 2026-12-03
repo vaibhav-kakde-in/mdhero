@@ -162,6 +162,7 @@ const MENU_KEYS = [
   "menu.file",
   "menu.open",
   "menu.pasteMarkdown",
+  "menu.saveAs",
   "menu.print",
   "menu.closeTab",
   "menu.edit",
