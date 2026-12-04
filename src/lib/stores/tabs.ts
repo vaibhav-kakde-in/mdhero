@@ -416,6 +416,24 @@ function createTabStore() {
     return t?.lastSavedAt ?? 0;
   }
 
+  /**
+   * Replace what a tab shows (its rendered HTML, and the frontmatter and word
+   * count that come from the same render) without touching its text or its
+   * saved state. For re-rendering after a render setting changes (#161).
+   * Not `updateTabContent`: that one resets a tab that is not in the editor
+   * to the file's text, which would drop edits left unsaved in View mode.
+   */
+  function setRendered(
+    id: string,
+    renderedHtml: string,
+    frontmatter: Record<string, unknown> | null,
+    wordCount: number
+  ) {
+    tabs.update((ts) =>
+      ts.map((t) => (t.id === id ? { ...t, renderedHtml, frontmatter, wordCount } : t))
+    );
+  }
+
   // Re-point a tab at a real filesystem path + name. Used when an unsaved
   // `new://` document gets a location on its first save (#63).
   function rebindPath(id: string, filePath: string, fileName: string) {
@@ -441,6 +459,7 @@ function createTabStore() {
     markSaved,
     getLastSavedAt,
     rebindPath,
+    setRendered,
     saveScrollPosition,
     getSavedSession,
     shownTabs,

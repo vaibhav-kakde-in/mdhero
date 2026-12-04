@@ -224,6 +224,8 @@
     "tabsOnSideHint": "Show open files in a resizable panel on the left instead of a row across the top.",
     "autoPresentMarp": "Auto-present Marp decks",
     "autoPresentMarpHint": "Open documents with {code} frontmatter as a slideshow.",
+    "hardLineBreaks": "Keep single line breaks",
+    "hardLineBreaksHint": "Start a new line wherever the text does, as chat apps and GitHub comments do. When off, lines next to each other join into one paragraph (standard Markdown).",
     "autoCheckUpdates": "Check for updates automatically",
     "autoCheckUpdatesHint": "Once a day, ask GitHub whether there is a newer release. Nothing about you is sent.",
     "editor": "Editor",
