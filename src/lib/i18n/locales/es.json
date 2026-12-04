@@ -224,6 +224,8 @@
     "tabsOnSideHint": "Mostrar los archivos abiertos en un panel redimensionable a la izquierda en lugar de en una fila en la parte superior.",
     "autoPresentMarp": "Presentar automáticamente las diapositivas Marp",
     "autoPresentMarpHint": "Abrir documentos con {code} en el frontmatter como presentación.",
+    "hardLineBreaks": "Mantener los saltos de línea simples",
+    "hardLineBreaksHint": "Empieza una línea nueva donde la empieza el texto, como en las apps de chat y los comentarios de GitHub. Si está desactivado, las líneas seguidas se unen en un solo párrafo (Markdown estándar).",
     "autoCheckUpdates": "Buscar actualizaciones automáticamente",
     "autoCheckUpdatesHint": "Una vez al día, preguntar a GitHub si hay una versión más reciente. No se envía nada sobre ti.",
     "editor": "Editor",

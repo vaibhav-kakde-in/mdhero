@@ -140,6 +140,19 @@
 
           <label class="setting-row">
             <div class="setting-text">
+              <span class="setting-label">{$t('settings.hardLineBreaks')}</span>
+              <span class="setting-hint">{$t('settings.hardLineBreaksHint')}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={$settings.hardLineBreaks}
+              onchange={(e) => settings.update((s) => ({ ...s, hardLineBreaks: e.currentTarget.checked }))}
+              class="setting-switch"
+            />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
               <span class="setting-label">{$t('settings.autoCheckUpdates')}</span>
               <span class="setting-hint">{$t('settings.autoCheckUpdatesHint')}</span>
             </div>

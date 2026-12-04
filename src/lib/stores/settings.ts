@@ -18,6 +18,9 @@ export interface ReaderSettings {
   tocWidth: number;
   /** Wrap long lines in rendered code blocks instead of scrolling them. */
   wrapCodeBlocks: boolean;
+  /** Render a single newline as a line break instead of joining the lines
+   *  (#161). Off is standard Markdown. */
+  hardLineBreaks: boolean;
   /** Ask GitHub once a day whether there is a newer release (#180). The
    *  manual "Check for Updates…" works either way. */
   autoCheckUpdates: boolean;
@@ -93,6 +96,7 @@ function loadSettings(): ReaderSettings {
     restoreTabsOnLaunch: true,
     tocWidth: DEFAULT_TOC_WIDTH,
     wrapCodeBlocks: false,
+    hardLineBreaks: false,
     autoCheckUpdates: true,
     tabsPosition: "top",
     tabsWidth: DEFAULT_TABS_WIDTH,
@@ -116,6 +120,7 @@ function loadSettings(): ReaderSettings {
         autoPresentMarp: storedBoolean(parsed.autoPresentMarp, defaults.autoPresentMarp),
         restoreTabsOnLaunch: storedBoolean(parsed.restoreTabsOnLaunch, defaults.restoreTabsOnLaunch),
         wrapCodeBlocks: storedBoolean(parsed.wrapCodeBlocks, defaults.wrapCodeBlocks),
+        hardLineBreaks: storedBoolean(parsed.hardLineBreaks, defaults.hardLineBreaks),
         autoCheckUpdates: storedBoolean(parsed.autoCheckUpdates, defaults.autoCheckUpdates),
         tabsPosition: parsed.tabsPosition === "side" ? "side" : "top",
         tabsWidth: clampTabsWidth(parsed.tabsWidth),

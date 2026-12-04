@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { document as docStore } from "$lib/stores/document";
   import { tabStore, HOME_TAB_ID, type Tab } from "$lib/stores/tabs";
-  import { initRenderer, renderFull, resolveLocalPath, isMarpDoc } from "$lib/renderer/pipeline";
+  import { initRenderer, renderFull, resolveLocalPath, isMarpDoc, setHardLineBreaks } from "$lib/renderer/pipeline";
   import {
     allowAssets,
     getBaseDir,
+    isWatchablePath,
     newDocument,
     openFile,
     openFileDialog,
@@ -215,6 +216,45 @@
     const root = document.documentElement;
     root.style.setProperty("--tabs-w", `${width}px`);
     root.style.setProperty("--chrome-top", `${width > 0 ? SIDE_TABS_CHROME : TOP_TABS_CHROME}px`);
+  });
+
+  /**
+   * Render every open tab again after a render setting changed (#161: hard
+   * line breaks), so the change shows in documents that are already open, not
+   * only in the next one. Only what each tab shows is replaced; its text and
+   * its unsaved edits are left alone (see tabStore.setRendered). The split
+   * preview follows by itself: setRendered replaces the active tab's object,
+   * which re-runs the preview's effect below.
+   */
+  function rerenderOpenTabs() {
+    const baseDirOf = (path: string) => (isWatchablePath(path) ? getBaseDir(path) : undefined);
+    for (const t of get(tabStore.tabs)) {
+      const r = renderFull(t.content, baseDirOf(t.filePath));
+      tabStore.setRendered(t.id, r.html, r.frontmatter, r.wordCount);
+    }
+    // The document on screen: unsaved edits are what View mode shows after
+    // leaving the editor (see switchMode), so render those when there are any.
+    const tab = tabStore.getActiveTab();
+    if (tab) {
+      const r = renderFull(tab.dirty ? tab.editContent : tab.content, baseDirOf(tab.filePath));
+      docStore.set({
+        filePath: tab.filePath,
+        fileName: tab.fileName,
+        content: tab.content,
+        renderedHtml: r.html,
+        frontmatter: r.frontmatter,
+        wordCount: r.wordCount,
+        loading: false,
+        error: null,
+      });
+    }
+  }
+
+  // Settings → "Keep single line breaks" (#161). The saved value is applied at
+  // launch in onMount, before any tab renders; this follows later changes.
+  $effect(() => {
+    const on = $settings.hardLineBreaks;
+    if (setHardLineBreaks(on)) untrack(rerenderOpenTabs);
   });
 
   // Live-render the editor content into the split preview pane, debounced so
@@ -641,6 +681,9 @@
   }
 
   onMount(() => {
+    // Before the first render: restored tabs and launch files must come up
+    // with the user's line-break setting, not be rendered twice (#161).
+    setHardLineBreaks(get(settings).hardLineBreaks);
     initRenderer();
     rendererReady = true;
 
