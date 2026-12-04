@@ -10,22 +10,30 @@ import { highlightMarkdownLines } from "../../src/lib/utils/markdown-highlight";
  * A fixed millisecond limit was flaky: each case was timed once, cold, while
  * the rest of the suite ran in parallel, and took 500–750 ms that way against
  * 20–60 ms on its own. So each case is now timed against ordinary text of the
- * same length, measured the same way at the same moment: load slows both
- * alike. Warmed up, best of three. These run at 4–9× ordinary text; the old
- * quadratic behaviour ran at well over 100×.
+ * same length, warmed up, fastest of five runs each. The two are measured in
+ * turn, ordinary then pathological, five times over: timing all of one and then
+ * all of the other let a burst of load land on the longer measurement alone,
+ * and that still failed about 1 run in 8. These run at 1–15× ordinary text; the
+ * old quadratic behaviour runs at 290× and more.
  */
 const SLOWER_THAN_ORDINARY = 40;
 const ORDINARY = "Some **bold** and _em_ with `code` and [a link](https://x.org). ";
 
-function fastestRun(text: string): number {
+/** Fastest of five runs each, alternating, so load hits both texts alike. */
+function slowdown(text: string, ordinary: string): number {
+  highlightMarkdownLines(ordinary);
   highlightMarkdownLines(text);
-  let best = Infinity;
-  for (let i = 0; i < 3; i++) {
-    const start = performance.now();
+  let bestText = Infinity;
+  let bestOrdinary = Infinity;
+  for (let i = 0; i < 5; i++) {
+    let start = performance.now();
+    highlightMarkdownLines(ordinary);
+    bestOrdinary = Math.min(bestOrdinary, performance.now() - start);
+    start = performance.now();
     highlightMarkdownLines(text);
-    best = Math.min(best, performance.now() - start);
+    bestText = Math.min(bestText, performance.now() - start);
   }
-  return best;
+  return bestText / bestOrdinary;
 }
 const PATHOLOGICAL: [string, string][] = [
   ["unmatched [", "[".repeat(9999)],
@@ -43,8 +51,7 @@ describe("pathological lines stay fast", () => {
     const text = Array(20).fill(line).join("\n");
     const ordinary = Array(20).fill(ORDINARY.repeat(Math.ceil(line.length / ORDINARY.length)).slice(0, line.length)).join("\n");
     expect(highlightMarkdownLines(text)).toHaveLength(20);
-    const slowest = SLOWER_THAN_ORDINARY * fastestRun(ordinary);
-    expect(fastestRun(text)).toBeLessThan(slowest);
+    expect(slowdown(text, ordinary)).toBeLessThan(SLOWER_THAN_ORDINARY);
   });
 });
 
