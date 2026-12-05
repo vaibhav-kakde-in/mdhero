@@ -51,7 +51,20 @@ describe("the DOMPurify pin", () => {
   it("holds Mermaid's transitive copy at the same version", () => {
     // Without the override, Mermaid resolves its own ^3.3.3 up to 3.4.x and the
     // app ends up sanitizing with one version while Mermaid uses another.
-    expect(pkg.pnpm?.overrides?.dompurify).toBe("~3.3.3");
+    // It lives in pnpm-workspace.yaml, the file every pnpm version reads.
+    const workspace = readFileSync(resolve(process.cwd(), "pnpm-workspace.yaml"), "utf8");
+    expect(workspace).toMatch(/^overrides:\n(?:[ \t]+#.*\n)*[ \t]+dompurify: ~3\.3\.3$/m);
+  });
+
+  it("is not kept in package.json's \"pnpm\" field, which newer pnpm ignores", () => {
+    // There, pnpm 11+ skipped the override without an error, and an install
+    // would have rewritten the lockfile without it.
+    expect(pkg.pnpm).toBeUndefined();
+  });
+
+  it("is recorded as an override in the lockfile", () => {
+    const lock = readFileSync(resolve(process.cwd(), "pnpm-lock.yaml"), "utf8");
+    expect(lock).toMatch(/^overrides:\n  dompurify: ~3\.3\.3$/m);
   });
 
   it("resolves to a 3.3.x install, not just a 3.3.x spec", () => {
