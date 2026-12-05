@@ -208,6 +208,12 @@
     document.documentElement.style.setProperty("--toc-w", `${$settings.tocWidth}px`);
   });
 
+  // Whether the ToC sidebar is on screen, so the document leaves room for it
+  // only then (#123). TableOfContents shows when it is wanted and there are
+  // headings, and is unmounted in zen mode; these two layouts (raw and the
+  // viewer) are never the editor. Print hides it in CSS (see @media print).
+  let tocShown = $derived($tocVisible && $tocEntries.length > 0 && !zenMode);
+
   // Same for the side tabs panel, and the height of the chrome above the
   // document, which loses the tab row when the tabs move to the side (see
   // utils/layout.ts). Zen mode hides the tabs, so it takes the panel away too.
@@ -1440,7 +1446,7 @@
         />
       {/key}
     {:else if rawMode}
-      <main class="content-main" class:toc-spaced={$tocVisible && $tocEntries.length > 0}>
+      <main class="content-main" class:toc-spaced={tocShown}>
         <div
           class="raw-stack"
           class:with-gutter={rawGutterOn}
@@ -1465,7 +1471,7 @@
         </div>
       </main>
     {:else}
-      <main class="content-main" class:toc-spaced={$tocVisible && $tocEntries.length > 0}>
+      <main class="content-main" class:toc-spaced={tocShown}>
         <FrontmatterBar />
         <MarkdownRenderer
           html={$docStore.renderedHtml}
@@ -1683,6 +1689,10 @@
   @media print {
     .raw-source {
       border: none !important;
+    }
+    /* The ToC sidebar isn't printed, so neither is the room left for it. */
+    .content-main.toc-spaced {
+      padding-left: 0;
     }
   }
 </style>
