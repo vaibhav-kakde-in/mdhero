@@ -346,19 +346,24 @@
     if (target === "editor") {
       tabStore.setEditing(activeTab.id, true);
     } else {
-      // Exiting edit mode: re-render `editContent` (in-memory) so the viewer
-      // shows the latest unsaved changes immediately. The dirty indicator
-      // continues to mark that the changes aren't on disk yet.
-      if (activeTab.isEditing && activeTab.dirty) {
+      // Exiting edit mode: re-render so the viewer shows what was just edited.
+      // With unsaved changes that is `editContent` (in-memory), and the dirty
+      // indicator keeps marking that it isn't on disk yet. Without them it is
+      // the file's own text: edits that went back to exactly what is saved
+      // (typing then deleting, undo, a formatting shortcut pressed twice) make
+      // the tab clean again, and skipping the render left the viewer showing
+      // the last unsaved preview.
+      if (activeTab.isEditing) {
         const baseDir = getBaseDir(activeTab.filePath);
-        const result = renderFull(activeTab.editContent, baseDir);
+        const source = activeTab.dirty ? activeTab.editContent : activeTab.content;
+        const result = renderFull(source, baseDir);
         // Fire-and-forget: referenced images were almost always allowed at open;
         // a brand-new external image typed mid-edit self-heals on the next
         // render/reload. Not worth making this sync path async (#31).
         allowAssets(result.assetPaths, activeTab.filePath);
         // Update the rendered HTML in the docStore so the viewer reflects
-        // the unsaved edits. We do NOT call tabStore.updateTabContent or
-        // markSaved — the source on disk is unchanged, dirty stays true.
+        // what was edited. We do NOT call tabStore.updateTabContent or
+        // markSaved — the source on disk is unchanged, and dirty stays as it is.
         docStore.set({
           filePath: activeTab.filePath,
           fileName: activeTab.fileName,
