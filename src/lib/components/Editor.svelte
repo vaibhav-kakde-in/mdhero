@@ -20,6 +20,7 @@
     showLineNumbers = false,
     syntaxHighlighting = false,
     split = false,
+    previewLeft = false,
   }: {
     value: string;
     onChange: (newValue: string) => void;
@@ -33,6 +34,8 @@
     showLineNumbers?: boolean;
     syntaxHighlighting?: boolean;
     split?: boolean;
+    /** In Split, the preview takes the left half and the editor the right (#233). */
+    previewLeft?: boolean;
   } = $props();
 
   let textareaEl: HTMLTextAreaElement | undefined = $state();
@@ -330,7 +333,7 @@
   }
 </script>
 
-<div class="editor-wrap" class:split>
+<div class="editor-wrap" class:split class:preview-left={split && previewLeft}>
   <div class="editor-stack" class:with-gutter={showLineNumbers} style="max-width: {maxWidth}; --gutter-w: {gutterWidth};">
     {#if showLineNumbers}
       <!-- Line-number gutter: a transparent mirror wrapping identically to the
@@ -415,6 +418,19 @@
 
   :global(html.dark) .editor-wrap.split {
     border-right-color: #2c2c2e;
+  }
+
+  /* Preview on the left (#233): the editor takes the right half, and the
+     divider moves to its left edge. */
+  .editor-wrap.split.preview-left {
+    left: calc(var(--tabs-w, 0px) + (100% - var(--tabs-w, 0px)) / 2);
+    right: 0;
+    border-right: none;
+    border-left: 1px solid #e5e5e5;
+  }
+
+  :global(html.dark) .editor-wrap.split.preview-left {
+    border-left-color: #2c2c2e;
   }
 
   .editor-stack {

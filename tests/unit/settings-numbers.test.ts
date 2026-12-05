@@ -54,3 +54,17 @@ describe("the stored line spacing", () => {
     }
   });
 });
+
+describe("the stored Split preview side (#233)", () => {
+  it("defaults to the right", async () => {
+    expect((await loadSettingsWith(null)).s.splitPreviewSide).toBe("right");
+  });
+
+  it("restores left and right, and anything else falls back to the right", async () => {
+    expect((await loadSettingsWith(JSON.stringify({ splitPreviewSide: "left" }))).s.splitPreviewSide).toBe("left");
+    expect((await loadSettingsWith(JSON.stringify({ splitPreviewSide: "right" }))).s.splitPreviewSide).toBe("right");
+    for (const bad of ["LEFT", "top", 1, null]) {
+      expect((await loadSettingsWith(JSON.stringify({ splitPreviewSide: bad }))).s.splitPreviewSide).toBe("right");
+    }
+  });
+});

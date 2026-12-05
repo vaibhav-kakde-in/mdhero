@@ -1431,9 +1431,10 @@
           showLineNumbers={$settings.showLineNumbers}
           syntaxHighlighting={$settings.syntaxHighlighting}
           split
+          previewLeft={$settings.splitPreviewSide === "left"}
         />
       {/key}
-      <main class="split-preview">
+      <main class="split-preview" class:left={$settings.splitPreviewSide === "left"}>
         <MarkdownRenderer
           html={splitPreviewHtml}
           onImageClick={(src, all, idx) => { lightboxImages = all; lightboxIndex = idx; lightboxVisible = true; }}
@@ -1569,6 +1570,13 @@
     padding-bottom: 4rem;
     z-index: 1;
     background: #fafafa;
+  }
+
+  /* The preview on the left instead (#233): the editor takes the right half
+     (Editor.svelte, `previewLeft`). */
+  .split-preview.left {
+    left: var(--tabs-w, 0px);
+    right: calc((100% - var(--tabs-w, 0px)) / 2);
   }
 
   :global(html.dark) .split-preview {
