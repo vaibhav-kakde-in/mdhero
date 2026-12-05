@@ -110,7 +110,7 @@ pub fn run() {
         builder
     };
 
-    builder
+    let app = builder
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -119,6 +119,7 @@ pub fn run() {
         .plugin(tauri_plugin_cli::init())
         .manage(watcher::WatcherState::default())
         .manage(OpenedFiles::default())
+        .manage(commands::LaunchDirectory(std::env::current_dir()))
         .invoke_handler(tauri::generate_handler![
             commands::read_markdown_file,
             commands::write_markdown_file,
@@ -214,34 +215,49 @@ pub fn run() {
             Ok(())
         })
         .build(context)
-        .expect("error while building tauri application")
-        .run(|_app_handle, event| {
-            #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Opened { urls } = event {
-                let app_handle = _app_handle;
-                let mut file_paths: Vec<String> = Vec::new();
+        .expect("error while building tauri application");
 
-                for url in urls {
-                    // "Open With" / double-click deliver a file: URL; the
-                    // mdhero:// scheme (#60) delivers a link to parse. Unknown
-                    // schemes are dropped (openFile can't do anything with them).
-                    let path = match url.scheme() {
-                        "file" => url
-                            .to_file_path()
-                            .ok()
-                            .map(|p| p.to_string_lossy().to_string()),
-                        "mdhero" => parse_mdhero_url(&url),
-                        _ => None,
-                    };
+    // Single-instance setup has forwarded any secondary launch with its original
+    // directory. Change it before the first window starts its WebView.
+    #[cfg(target_os = "windows")]
+    release_launch_directory();
 
-                    if let Some(p) = path {
-                        file_paths.push(p);
-                    }
+    app.run(|_app_handle, event| {
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Opened { urls } = event {
+            let app_handle = _app_handle;
+            let mut file_paths: Vec<String> = Vec::new();
+
+            for url in urls {
+                // "Open With" / double-click deliver a file: URL; the
+                // mdhero:// scheme (#60) delivers a link to parse. Unknown
+                // schemes are dropped (openFile can't do anything with them).
+                let path = match url.scheme() {
+                    "file" => url
+                        .to_file_path()
+                        .ok()
+                        .map(|p| p.to_string_lossy().to_string()),
+                    "mdhero" => parse_mdhero_url(&url),
+                    _ => None,
+                };
+
+                if let Some(p) = path {
+                    file_paths.push(p);
                 }
-
-                deliver_opened_files(app_handle, file_paths);
             }
-        });
+
+            deliver_opened_files(app_handle, file_paths);
+        }
+    });
+}
+
+#[cfg(target_os = "windows")]
+fn release_launch_directory() {
+    if let Ok(executable) = std::env::current_exe() {
+        if let Some(directory) = executable.parent() {
+            let _ = std::env::set_current_dir(directory);
+        }
+    }
 }
 
 #[cfg(all(test, target_os = "macos"))]
