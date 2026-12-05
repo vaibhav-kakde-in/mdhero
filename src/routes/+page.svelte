@@ -215,7 +215,12 @@
     const width = zenMode ? 0 : sideTabsWidth($settings);
     const root = document.documentElement;
     root.style.setProperty("--tabs-w", `${width}px`);
-    root.style.setProperty("--chrome-top", `${width > 0 ? SIDE_TABS_CHROME : TOP_TABS_CHROME}px`);
+    const chrome = width > 0 ? SIDE_TABS_CHROME : TOP_TABS_CHROME;
+    root.style.setProperty("--chrome-top", `${chrome}px`);
+    // Where an in-page link (#heading) should land: below the chrome, or at
+    // the very top in zen mode, which removes the toolbar and tab row
+    // (scroll-margin-top in app.css).
+    root.style.setProperty("--anchor-top", `${zenMode ? 0 : chrome}px`);
   });
 
   /**
