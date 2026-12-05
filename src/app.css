@@ -15,6 +15,20 @@
   content: none;
 }
 
+/* An in-page link (`[text](#heading)`) jumps with the browser's own scroll,
+   which put the heading at the very top of the window, under the sticky
+   toolbar and tab row, where the toolbar's current-heading observer (it
+   watches from 80px down) never saw it. Land it just below the chrome instead
+   (`--anchor-top`, set in +page.svelte; 0 in zen mode). The split preview
+   scrolls in its own pane below the chrome, so it needs no margin. Not in
+   MarkdownRenderer's <style>, so Quick Look, which has no chrome, keeps none. */
+article.md-content :is(h1, h2, h3, h4, h5, h6)[id] {
+  scroll-margin-top: var(--anchor-top, 0px);
+}
+.split-preview article.md-content :is(h1, h2, h3, h4, h5, h6)[id] {
+  scroll-margin-top: 0;
+}
+
 :root {
   --md-max-width: 720px;
   --md-font-size: 17px;
