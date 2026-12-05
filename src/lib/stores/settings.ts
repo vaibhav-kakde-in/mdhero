@@ -40,6 +40,11 @@ const STORAGE_KEY = "mdhero-settings";
 export const DEFAULT_FONT_SIZE = 17;
 export const MIN_FONT_SIZE = 10;
 export const MAX_FONT_SIZE = 32;
+/** Line spacing range of the Aa panel (#213). It went 1.4–2.0; people asked
+ *  for tighter and looser text. */
+export const MIN_LINE_HEIGHT = 1.0;
+export const MAX_LINE_HEIGHT = 3.0;
+const DEFAULT_LINE_HEIGHT = 1.7;
 
 const DEFAULT_MAX_WIDTH = 720;
 const MIN_MAX_WIDTH = 560;
@@ -85,10 +90,17 @@ function storedBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
 }
 
+/** A stored number kept within `min`..`max`, or `fallback` when it isn't a
+ *  number at all (a hand-edited entry), so the text can't load at a size or
+ *  spacing the panel can't show or reach. */
+function storedNumber(value: unknown, min: number, max: number, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? clamp(value, min, max) : fallback;
+}
+
 function loadSettings(): ReaderSettings {
   const defaults: ReaderSettings = {
     fontSize: DEFAULT_FONT_SIZE,
-    lineHeight: 1.7,
+    lineHeight: DEFAULT_LINE_HEIGHT,
     fontFamily: "sans",
     maxWidth: DEFAULT_MAX_WIDTH,
     widthMode: "comfortable",
@@ -118,6 +130,8 @@ function loadSettings(): ReaderSettings {
         maxWidth: clamp(storedMaxWidth, MIN_MAX_WIDTH, MAX_MAX_WIDTH),
         widthMode: parsed.widthMode === "wide" ? "wide" : "comfortable",
         tocWidth: clampTocWidth(parsed.tocWidth),
+        fontSize: storedNumber(parsed.fontSize, MIN_FONT_SIZE, MAX_FONT_SIZE, defaults.fontSize),
+        lineHeight: storedNumber(parsed.lineHeight, MIN_LINE_HEIGHT, MAX_LINE_HEIGHT, defaults.lineHeight),
         tocOpen: storedBoolean(parsed.tocOpen, defaults.tocOpen),
         closeOnEscape: storedBoolean(parsed.closeOnEscape, defaults.closeOnEscape),
         showLineNumbers: storedBoolean(parsed.showLineNumbers, defaults.showLineNumbers),

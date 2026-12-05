@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { settings } from "$lib/stores/settings";
+  import { settings, MIN_FONT_SIZE, MAX_FONT_SIZE, MIN_LINE_HEIGHT, MAX_LINE_HEIGHT } from "$lib/stores/settings";
   import { t, type MessageKey } from "$lib/i18n";
 
   let { visible = false }: { visible: boolean } = $props();
@@ -38,8 +38,8 @@
       </div>
       <input
         type="range"
-        min="14"
-        max="24"
+        min={MIN_FONT_SIZE}
+        max={MAX_FONT_SIZE}
         step="1"
         value={$settings.fontSize}
         oninput={(e) => settings.update((s) => ({ ...s, fontSize: parseInt(e.currentTarget.value) }))}
@@ -54,8 +54,8 @@
       </div>
       <input
         type="range"
-        min="1.4"
-        max="2.0"
+        min={MIN_LINE_HEIGHT}
+        max={MAX_LINE_HEIGHT}
         step="0.1"
         value={$settings.lineHeight}
         oninput={(e) => settings.update((s) => ({ ...s, lineHeight: parseFloat(e.currentTarget.value) }))}
