@@ -48,6 +48,10 @@ export function installFakeBackend(seed: FakeSeed): void {
   }
 
   const files = new Map<string, string>(Object.entries(seed.files ?? {}));
+  // Modification order, for list_folder_md_files' newest-first sort.
+  const modified = new Map<string, number>([...files.keys()].map((p, i) => [p, i + 1]));
+  let clock = files.size;
+  const touch = (path: string) => modified.set(path, ++clock);
   const saveAnswers = [...(seed.saveAnswers ?? [])];
   const calls: { cmd: string; args: any }[] = [];
   const unknown: string[] = [];
@@ -98,13 +102,21 @@ export function installFakeBackend(seed: FakeSeed): void {
     write_markdown_file: ({ path, content }) => {
       if (!allowed(path)) throw `Refusing to write a non-text file: ${path}`;
       files.set(path, content);
+      touch(path);
       return null;
     },
     resolve_path: ({ path }) => path,
     path_exists: ({ path }) => files.has(path),
     allow_assets: () => [],
     list_claude_plans: () => [],
-    list_folder_md_files: () => [],
+    // Like the real scan: Markdown files under the folder, newest first.
+    list_folder_md_files: ({ folder }) => {
+      const root = String(folder).replace(/\/+$/, "") + "/";
+      return [...files.keys()]
+        .filter((p) => p.startsWith(root) && p.toLowerCase().endsWith(".md"))
+        .map((p) => ({ name: p.split("/").pop(), path: p, rel_path: p.slice(root.length), modified: modified.get(p) ?? 0 }))
+        .sort((a, b) => b.modified - a.modified);
+    },
     quit_app: () => null,
     show_ai_context_menu: () => null,
     watch_file: ({ path }) => {
@@ -179,7 +191,8 @@ export function installFakeBackend(seed: FakeSeed): void {
   // What the specs use to look at and steer the fake.
   w.__fake = {
     files: () => Object.fromEntries(files),
-    setFile: (path: string, content: string) => files.set(path, content),
+    setFile: (path: string, content: string) => { files.set(path, content); touch(path); },
+    removeFile: (path: string) => { files.delete(path); modified.delete(path); },
     calls: () => calls,
     callsTo: (cmd: string) => calls.filter((c) => c.cmd === cmd).map((c) => c.args),
     unknown: () => [...new Set(unknown)],

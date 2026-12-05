@@ -5,6 +5,7 @@
   import { openFile, openFileDialog } from "$lib/tauri/files";
   import { recentFiles, removeRecentFile } from "$lib/stores/recents";
   import { pinnedFolders } from "$lib/stores/pinned";
+  import { scanPinnedFolders, onWindowFocus, type MdFile } from "$lib/tauri/pinned-files";
   import { isUrl, toRawUrl, urlToFileName } from "$lib/utils/url";
   import { renderFull } from "$lib/renderer/pipeline";
   import { tabStore } from "$lib/stores/tabs";
@@ -21,13 +22,6 @@
   interface PlanFile {
     name: string;
     path: string;
-    modified: number;
-  }
-
-  interface MdFile {
-    name: string;
-    path: string;
-    rel_path: string;
     modified: number;
   }
 
@@ -124,18 +118,14 @@
     return name.replace(/\.md$/, "").replace(/[-_]/g, " ");
   }
 
+  // Read every pinned folder fresh each time: the dialog stays mounted, so a
+  // list read once used to be kept until a restart (#228).
   async function loadFolderFiles() {
-    for (const folder of $pinnedFolders) {
-      if (!(folder in folderFiles)) {
-        try {
-          const files = await invoke<MdFile[]>("list_folder_md_files", { folder });
-          folderFiles = { ...folderFiles, [folder]: files };
-        } catch {
-          folderFiles = { ...folderFiles, [folder]: [] };
-        }
-      }
-    }
+    folderFiles = await scanPinnedFolders($pinnedFolders);
   }
+
+  // Coming back to MDHero with the dialog open picks up files added meanwhile.
+  $effect(() => onWindowFocus(() => { if (visible) void loadFolderFiles(); }));
 
   async function handleAddFolder() {
     try {
