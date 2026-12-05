@@ -34,6 +34,12 @@ export interface Tab {
    * Cleared by a save, or once the tab is no longer dirty.
    */
   diskChanged: boolean;
+  /**
+   * Counts reloads from disk that replaced the text of a tab open in Edit or
+   * Split with nothing unsaved (#177). The editor takes an outside change to
+   * its text only when this moves, so typing can never be mistaken for one.
+   */
+  diskRevision?: number;
   /** The tab group this tab belongs to, if any. */
   groupId: string | null;
 }
@@ -254,6 +260,26 @@ function createTabStore() {
   }
 
   function updateTabContent(filePath: string, content: string, renderedHtml: string, frontmatter?: Record<string, unknown> | null, wordCount?: number) {
+    setContent(filePath, content, renderedHtml, frontmatter, wordCount, false);
+  }
+
+  /**
+   * The file changed on disk under its tab (file watcher). Like
+   * `updateTabContent`, except that a tab in Edit or Split with nothing
+   * unsaved (its text is still what was on disk) takes the new text and stays
+   * clean. Before, it kept showing the old text and was marked as changed
+   * though nothing had been typed (#177). Unsaved edits still win (#97).
+   *
+   * Only for reloads: `updateTabContent` keeps the editor's text for every
+   * editing tab, which Save relies on. After a save, `markSaved` has already
+   * made the tab look clean, and text typed while the save was writing must
+   * not be replaced by what was written.
+   */
+  function reloadFromDisk(filePath: string, content: string, renderedHtml: string, frontmatter?: Record<string, unknown> | null, wordCount?: number) {
+    setContent(filePath, content, renderedHtml, frontmatter, wordCount, true);
+  }
+
+  function setContent(filePath: string, content: string, renderedHtml: string, frontmatter: Record<string, unknown> | null | undefined, wordCount: number | undefined, cleanEditsFollowDisk: boolean) {
     tabs.update((ts) =>
       ts.map((t) => {
         if (t.filePath !== filePath) return t;
@@ -264,14 +290,19 @@ function createTabStore() {
           frontmatter: frontmatter ?? t.frontmatter,
           wordCount: wordCount ?? t.wordCount,
         };
-        // Preserve in-progress edits when content updates from external sources (file watcher)
-        if (t.isEditing) {
+        // Preserve in-progress edits when content updates from external sources
+        // (file watcher), unless there are none and this is a reload from disk.
+        const keepsEdits = t.isEditing && !(cleanEditsFollowDisk && t.editContent === t.content);
+        if (keepsEdits) {
           next.dirty = t.editContent !== content;
           // Remember that the disk moved under unsaved edits, so the tab can
           // show it and Save can ask first (#97). Not raised when the disk
           // now matches what the user typed — there is nothing to lose then.
           next.diskChanged = next.dirty && (t.diskChanged || content !== t.content);
         } else {
+          // A clean tab in the editor whose text a reload replaces: tell the
+          // editor, which otherwise keeps its own text while it has focus.
+          if (t.isEditing && t.editContent !== content) next.diskRevision = (t.diskRevision ?? 0) + 1;
           next.editContent = content;
           next.dirty = false;
           next.diskChanged = false;
@@ -450,6 +481,7 @@ function createTabStore() {
     closeTab,
     switchTab,
     updateTabContent,
+    reloadFromDisk,
     getActiveTab,
     reorderTabs,
     reorderGroup,

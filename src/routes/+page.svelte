@@ -1416,6 +1416,7 @@
           value={activeTab.editContent}
           onChange={(v) => tabStore.updateEditContent(activeTab!.id, v)}
           historyKey={activeTab.id}
+          diskRevision={activeTab.diskRevision ?? 0}
           fontSize={$settings.fontSize}
           lineHeight={$settings.lineHeight}
           maxWidth="100%"
@@ -1438,6 +1439,7 @@
           value={activeTab.editContent}
           onChange={(v) => tabStore.updateEditContent(activeTab!.id, v)}
           historyKey={activeTab.id}
+          diskRevision={activeTab.diskRevision ?? 0}
           fontSize={$settings.fontSize}
           lineHeight={$settings.lineHeight}
           maxWidth={contentMaxWidth}
