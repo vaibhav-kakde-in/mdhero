@@ -165,6 +165,7 @@ const MENU_KEYS = [
   "menu.saveAs",
   "menu.print",
   "menu.closeTab",
+  "menu.closeAllTabs",
   "menu.edit",
   "menu.undo",
   "menu.redo",
