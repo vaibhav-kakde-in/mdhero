@@ -24,6 +24,9 @@ export interface ReaderSettings {
   /** Render a single newline as a line break instead of joining the lines
    *  (#161). Off is standard Markdown. */
   hardLineBreaks: boolean;
+  /** Zen mode: only the document, without the toolbar, tabs, ToC or status
+   *  bar. Remembered across launches, and in Settings and the View menu (#216). */
+  zenMode: boolean;
   /** Ask GitHub once a day whether there is a newer release (#180). The
    *  manual "Check for Updates…" works either way. */
   autoCheckUpdates: boolean;
@@ -113,6 +116,7 @@ function loadSettings(): ReaderSettings {
     tocOpen: false,
     wrapCodeBlocks: false,
     hardLineBreaks: false,
+    zenMode: false,
     autoCheckUpdates: true,
     tabsPosition: "top",
     tabsWidth: DEFAULT_TABS_WIDTH,
@@ -140,6 +144,7 @@ function loadSettings(): ReaderSettings {
         restoreTabsOnLaunch: storedBoolean(parsed.restoreTabsOnLaunch, defaults.restoreTabsOnLaunch),
         wrapCodeBlocks: storedBoolean(parsed.wrapCodeBlocks, defaults.wrapCodeBlocks),
         hardLineBreaks: storedBoolean(parsed.hardLineBreaks, defaults.hardLineBreaks),
+        zenMode: storedBoolean(parsed.zenMode, defaults.zenMode),
         autoCheckUpdates: storedBoolean(parsed.autoCheckUpdates, defaults.autoCheckUpdates),
         tabsPosition: parsed.tabsPosition === "side" ? "side" : "top",
         tabsWidth: clampTabsWidth(parsed.tabsWidth),
