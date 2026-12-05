@@ -66,6 +66,39 @@ test("a theme picked from the View menu is remembered too", async ({ page }) => 
   await expect(html(page)).not.toHaveClass(/\bdark\b/);
 });
 
+// Cmd+Shift+T is View → Toggle Theme (menu.rs). The page's own Cmd+T (new
+// document) didn't check Shift, and with Cmd held macOS WebKit reports the key
+// as "t", so it opened an untitled tab and swallowed the key before the menu
+// saw it. The menu itself is native and outside the browser; what the page can
+// be held to is leaving Cmd+Shift+T alone.
+const fileTabs = (page: Page) => page.locator(".tabbar-files .tab[data-index]");
+
+/** Send Cmd+Shift+T exactly as macOS WebKit delivers it: key "t", not "T". */
+async function cmdShiftT(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const e = new KeyboardEvent("keydown", {
+      key: "t", code: "KeyT", metaKey: true, shiftKey: true, bubbles: true, cancelable: true,
+    });
+    window.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+}
+
+test("Cmd+Shift+T is left to the View menu, not taken as Cmd+T", async ({ page }) => {
+  await launch(page, { files: { [A]: NOTES }, openAtLaunch: [A] });
+  await expect(fileTabs(page)).toHaveCount(1);
+
+  expect(await cmdShiftT(page)).toBe(false);
+  await page.keyboard.press("Meta+Shift+KeyT");
+  await page.waitForTimeout(300);
+  await expect(fileTabs(page)).toHaveCount(1);
+  await expect(activeTab(page)).toHaveText("notes.md");
+
+  // Plain Cmd+T still opens a new document.
+  await page.keyboard.press("Meta+KeyT");
+  await expect(fileTabs(page)).toHaveCount(2);
+});
+
 test("System is remembered, and still follows the system after a restart", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await launch(page, { files: { [A]: NOTES }, openAtLaunch: [A] });

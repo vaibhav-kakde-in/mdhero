@@ -1094,8 +1094,11 @@
       return;
     }
 
-    // Cmd+T new document (blank tab, opens in the editor — #63)
-    if ((e.metaKey || e.ctrlKey) && e.key === "t") {
+    // Cmd+T new document (blank tab, opens in the editor — #63). Not with
+    // Shift: Cmd+Shift+T is View → Toggle Theme, and with Cmd held macOS
+    // reports it as "t", so without the check it opened a tab and swallowed
+    // the key before the menu saw it.
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === "t") {
       e.preventDefault();
       newDocument();
       return;
