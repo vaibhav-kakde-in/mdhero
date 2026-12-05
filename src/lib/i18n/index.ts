@@ -176,6 +176,7 @@ const MENU_KEYS = [
   "menu.find",
   "menu.view",
   "menu.toggleTheme",
+  "menu.zenMode",
   "menu.fullscreen",
   "menu.window",
   "menu.minimize",

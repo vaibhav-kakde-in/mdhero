@@ -170,6 +170,9 @@ pub fn run() {
                         "theme" => {
                             let _ = window.eval("window.__mdhero_toggle_theme?.()");
                         }
+                        "zen" => {
+                            let _ = window.eval("window.__mdhero_zen?.()");
+                        }
                         "find" => {
                             let _ = window.eval("window.__mdhero_find?.()");
                         }

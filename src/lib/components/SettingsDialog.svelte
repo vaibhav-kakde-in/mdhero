@@ -2,7 +2,7 @@
   import { X } from "@lucide/svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { settings } from "$lib/stores/settings";
-  import { isMac } from "$lib/utils/platform";
+  import { isMac, MOD } from "$lib/utils/platform";
   import { t, locale, setLocale, SUPPORTED_LOCALES, type Locale } from "$lib/i18n";
   import AILookupSettings from "./AILookupSettings.svelte";
 
@@ -147,6 +147,19 @@
               type="checkbox"
               checked={$settings.hardLineBreaks}
               onchange={(e) => settings.update((s) => ({ ...s, hardLineBreaks: e.currentTarget.checked }))}
+              class="setting-switch"
+            />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <span class="setting-label">{$t('settings.zenMode')}</span>
+              <span class="setting-hint">{$t('settings.zenModeHint', { mod: MOD })}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={$settings.zenMode}
+              onchange={(e) => settings.update((s) => ({ ...s, zenMode: e.currentTarget.checked }))}
               class="setting-switch"
             />
           </label>

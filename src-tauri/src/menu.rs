@@ -178,6 +178,15 @@ pub fn create_menu_with_labels<R: Runtime>(
                 true,
                 Some("CmdOrCtrl+Shift+T"),
             )?,
+            // Zen mode (#216). No accelerator: Cmd/Ctrl+Shift+F is the page's own
+            // shortcut, and a menu accelerator on the same keys could toggle twice.
+            &MenuItem::with_id(
+                app,
+                "zen",
+                tr(labels, "menu.zenMode", "Zen Mode"),
+                true,
+                None::<&str>,
+            )?,
             &PredefinedMenuItem::separator(app)?,
             &PredefinedMenuItem::fullscreen(
                 app,

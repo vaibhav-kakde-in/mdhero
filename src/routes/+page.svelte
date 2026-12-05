@@ -75,7 +75,12 @@
   let aboutVisible = $state(false);
   let customPromptVisible = $state(false);
   let customPromptSelection = $state("");
-  let zenMode = $state(false);
+  // Zen mode lives in settings so it is remembered across launches and the
+  // Settings switch, the View menu, Cmd/Ctrl+Shift+F and Esc all agree (#216).
+  let zenMode = $derived($settings.zenMode);
+  function setZen(on: boolean) {
+    if ($settings.zenMode !== on) settings.update((s) => ({ ...s, zenMode: on }));
+  }
   let rawMode = $state(false);
   let presenting = $state(false);
   // Split mode (#19): editor + live preview side by side. Both Split and Edit
@@ -770,7 +775,7 @@
       if (activeTab) void handleSaveAs(activeTab);
     };
     (window as any).__mdhero_zen = () => {
-      zenMode = !zenMode;
+      setZen(!zenMode);
     };
     (window as any).__mdhero_about = () => {
       aboutVisible = true;
@@ -1162,15 +1167,18 @@
       printDocument();
       return;
     }
-    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "f") {
+    // Lower-cased: with Shift held, Chromium-based web views (WebView2 on
+    // Windows) report "F"; macOS WebKit reports "f" while Cmd is down. Only
+    // matching "f" left the zen shortcut dead outside macOS (#216).
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "f") {
       e.preventDefault();
-      zenMode = !zenMode;
+      setZen(!zenMode);
       return;
     }
 
     // Escape — close panels, then optionally close-tab-on-ESC
     if (e.key === "Escape") {
-      if (zenMode) { zenMode = false; return; }
+      if (zenMode) { setZen(false); return; }
 
       // Exit the Marp slideshow before any modal/close-tab handling (#44).
       if (presenting) { presenting = false; return; }
