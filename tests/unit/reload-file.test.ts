@@ -4,6 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 const invoke = vi.fn();
 const documentSet = vi.fn();
 const updateTabContent = vi.fn();
+const reloadFromDisk = vi.fn();
 const addTab = vi.fn((_path: string) => "tab-1");
 const rebindPath = vi.fn();
 let activeTab: { filePath: string } | null = null;
@@ -17,7 +18,7 @@ vi.mock("../../src/lib/stores/pinned", () => ({ pinnedFolders: { subscribe: (run
 vi.mock("../../src/lib/stores/recents", () => ({ addRecentFile: vi.fn() }));
 vi.mock("../../src/lib/stores/document", () => ({ document: { set: documentSet } }));
 vi.mock("../../src/lib/stores/tabs", () => ({
-  tabStore: { updateTabContent, addTab, rebindPath, setEditing: vi.fn(), getActiveTab: () => activeTab },
+  tabStore: { updateTabContent, reloadFromDisk, addTab, rebindPath, setEditing: vi.fn(), getActiveTab: () => activeTab },
 }));
 
 const { reloadFile, openFile, openFileDialog, saveAsNewDocument, watchFile, unwatchFile } = await import("../../src/lib/tauri/files");
@@ -73,14 +74,16 @@ describe("reloadFile routing", () => {
   it("updates the owning tab but leaves the screen alone when another tab is active", async () => {
     activeTab = { filePath: "/docs/b.md" };
     await reloadFile("/docs/a.md");
-    expect(updateTabContent).toHaveBeenCalledWith("/docs/a.md", "# from disk", expect.any(String), null, expect.any(Number));
+    // A reload goes through reloadFromDisk, so a clean tab in Edit follows the file (#177).
+    expect(reloadFromDisk).toHaveBeenCalledWith("/docs/a.md", "# from disk", expect.any(String), null, expect.any(Number));
+    expect(updateTabContent).not.toHaveBeenCalled();
     expect(documentSet).not.toHaveBeenCalled();
   });
 
   it("repaints the screen when the changed file is the active tab", async () => {
     activeTab = { filePath: "/docs/a.md" };
     await reloadFile("/docs/a.md");
-    expect(updateTabContent).toHaveBeenCalledTimes(1);
+    expect(reloadFromDisk).toHaveBeenCalledTimes(1);
     expect(documentSet).toHaveBeenCalledTimes(1);
     expect(documentSet.mock.calls[0][0]).toMatchObject({ filePath: "/docs/a.md", content: "# from disk" });
   });
@@ -88,7 +91,7 @@ describe("reloadFile routing", () => {
   it("leaves the home screen alone when no tab is active", async () => {
     activeTab = null;
     await reloadFile("/docs/a.md");
-    expect(updateTabContent).toHaveBeenCalledTimes(1);
+    expect(reloadFromDisk).toHaveBeenCalledTimes(1);
     expect(documentSet).not.toHaveBeenCalled();
   });
 });

@@ -249,7 +249,7 @@ export async function reloadFile(path: string): Promise<void> {
 
     await allowAssets(result.assetPaths, absolutePath);
 
-    tabStore.updateTabContent(absolutePath, content, result.html, result.frontmatter, result.wordCount);
+    tabStore.reloadFromDisk(absolutePath, content, result.html, result.frontmatter, result.wordCount);
 
     if (tabStore.getActiveTab()?.filePath !== absolutePath) return;
 

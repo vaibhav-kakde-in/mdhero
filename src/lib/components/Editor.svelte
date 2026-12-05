@@ -13,6 +13,7 @@
     value,
     onChange,
     historyKey,
+    diskRevision = 0,
     fontSize = 14,
     lineHeight = 1.6,
     maxWidth = "720px",
@@ -24,6 +25,8 @@
     onChange: (newValue: string) => void;
     /** Whose undo history this editor uses: the tab id, so it outlives the editor. */
     historyKey: string;
+    /** Moves when the file was reloaded from disk into this clean tab (#177). */
+    diskRevision?: number;
     fontSize?: number;
     lineHeight?: number;
     maxWidth?: string;
@@ -50,6 +53,30 @@
     if (value !== localValue && document.activeElement !== textareaEl) {
       localValue = value;
       editHistory.recordExternal(value);
+    }
+  });
+
+  // The file changed on disk and this tab had nothing unsaved (#177): take
+  // the new text even while the textarea has focus, which the effect above
+  // skips so that the parent catching up with typing can't undo a keystroke.
+  // This one moves only on a reload, never on typing. The caret stays where
+  // it was, clamped to the new text, instead of jumping to the end.
+  // svelte-ignore state_referenced_locally
+  let seenRevision = diskRevision;
+  $effect(() => {
+    if (diskRevision === seenRevision) return;
+    seenRevision = diskRevision;
+    const ta = textareaEl;
+    const caret = ta && document.activeElement === ta ? { start: ta.selectionStart, end: ta.selectionEnd } : null;
+    if (value !== localValue) {
+      localValue = value;
+      editHistory.recordExternal(value);
+    }
+    if (caret && ta) {
+      void tick().then(() => {
+        const n = ta.value.length;
+        ta.setSelectionRange(Math.min(caret.start, n), Math.min(caret.end, n));
+      });
     }
   });
 
