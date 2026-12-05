@@ -27,6 +27,9 @@ export interface ReaderSettings {
   /** Zen mode: only the document, without the toolbar, tabs, ToC or status
    *  bar. Remembered across launches, and in Settings and the View menu (#216). */
   zenMode: boolean;
+  /** Which half the live preview takes in Split mode; the editor takes the
+   *  other (#233). Right is the original layout. */
+  splitPreviewSide: "right" | "left";
   /** Ask GitHub once a day whether there is a newer release (#180). The
    *  manual "Check for Updates…" works either way. */
   autoCheckUpdates: boolean;
@@ -117,6 +120,7 @@ function loadSettings(): ReaderSettings {
     wrapCodeBlocks: false,
     hardLineBreaks: false,
     zenMode: false,
+    splitPreviewSide: "right",
     autoCheckUpdates: true,
     tabsPosition: "top",
     tabsWidth: DEFAULT_TABS_WIDTH,
@@ -145,6 +149,7 @@ function loadSettings(): ReaderSettings {
         wrapCodeBlocks: storedBoolean(parsed.wrapCodeBlocks, defaults.wrapCodeBlocks),
         hardLineBreaks: storedBoolean(parsed.hardLineBreaks, defaults.hardLineBreaks),
         zenMode: storedBoolean(parsed.zenMode, defaults.zenMode),
+        splitPreviewSide: parsed.splitPreviewSide === "left" ? "left" : "right",
         autoCheckUpdates: storedBoolean(parsed.autoCheckUpdates, defaults.autoCheckUpdates),
         tabsPosition: parsed.tabsPosition === "side" ? "side" : "top",
         tabsWidth: clampTabsWidth(parsed.tabsWidth),
