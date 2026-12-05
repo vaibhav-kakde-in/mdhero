@@ -6,6 +6,7 @@
   import { highlightMarkdownLines } from "$lib/utils/markdown-highlight";
   import { patchLines } from "$lib/utils/line-patch";
   import { diffText, editKind, historyFor, type HistoryState, type TextSelection } from "$lib/utils/edit-history";
+  import { formatForShortcut, type FormatEdit } from "$lib/utils/markdown-format";
   import { isMac } from "$lib/utils/platform";
 
   let {
@@ -263,6 +264,15 @@
     return e.code.startsWith("Key") ? e.code.slice(3).toLowerCase() : key;
   }
 
+  /** Applies a formatting shortcut (#208) as one undoable edit. */
+  function applyFormat(ta: HTMLTextAreaElement, edit: FormatEdit) {
+    const before = currentSelection();
+    replaceRange(ta, edit.start, edit.end, edit.text);
+    ta.setSelectionRange(edit.selection.start, edit.selection.end);
+    editHistory.record(ta.value, before, currentSelection(), "other");
+    afterChange();
+  }
+
   function handleKeydown(e: KeyboardEvent) {
     const t = e.target as HTMLTextAreaElement;
     if ((e.metaKey || e.ctrlKey) && !e.altKey) {
@@ -272,6 +282,12 @@
         e.preventDefault();
         if (letter === "y" || e.shiftKey) redo();
         else undo();
+        return;
+      }
+      const format = formatForShortcut(letter, e.shiftKey);
+      if (format) {
+        e.preventDefault();
+        applyFormat(t, format(t.value, currentSelection()));
         return;
       }
     }
