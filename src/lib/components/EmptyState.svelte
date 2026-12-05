@@ -5,6 +5,7 @@
   import { openFileDialog, openFile, newDocument } from "../tauri/files";
   import { recentFiles, clearRecentFiles } from "../stores/recents";
   import { pinnedFolders } from "../stores/pinned";
+  import { scanPinnedFolders, onWindowFocus, type MdFile } from "../tauri/pinned-files";
   import { settings, stepFontSize, DEFAULT_FONT_SIZE } from "../stores/settings";
   import UpdateBanner from "./UpdateBanner.svelte";
   import { basename, shortenHomePath } from "$lib/utils/path";
@@ -16,13 +17,6 @@
   interface PlanFile {
     name: string;
     path: string;
-    modified: number;
-  }
-
-  interface MdFile {
-    name: string;
-    path: string;
-    rel_path: string;
     modified: number;
   }
 
@@ -44,18 +38,17 @@
     invoke<PlanFile[]>("list_claude_plans").then((p) => { plans = p; }).catch(() => {});
   });
 
+  // Pinned folders are read fresh on mount, when the pinned list changes, and
+  // when the window regains focus, so files added by another program show
+  // without a restart (#228). The old list stays on screen until the new one
+  // is in.
+  async function refreshFolders(folders: readonly string[]) {
+    folderFiles = await scanPinnedFolders(folders);
+  }
   $effect(() => {
-    const folders = $pinnedFolders;
-    for (const folder of folders) {
-      if (!(folder in folderFiles)) {
-        invoke<MdFile[]>("list_folder_md_files", { folder }).then((files) => {
-          folderFiles = { ...folderFiles, [folder]: files };
-        }).catch(() => {
-          folderFiles = { ...folderFiles, [folder]: [] };
-        });
-      }
-    }
+    void refreshFolders($pinnedFolders);
   });
+  $effect(() => onWindowFocus(() => void refreshFolders($pinnedFolders)));
 
   async function addPinnedFolder() {
     try {
