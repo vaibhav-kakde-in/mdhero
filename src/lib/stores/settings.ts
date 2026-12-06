@@ -4,6 +4,10 @@ export interface ReaderSettings {
   fontSize: number;
   lineHeight: number;
   fontFamily: "sans" | "serif" | "mono";
+  /** Base direction of the document's text (#220). Auto lets each paragraph
+   *  pick from its first letters; RTL or LTR sets it for every paragraph, for
+   *  notes like a Persian one that starts with an English word. */
+  textDirection: "auto" | "rtl" | "ltr";
   maxWidth: number;
   widthMode: "comfortable" | "wide";
   closeOnEscape: boolean;
@@ -108,6 +112,7 @@ function loadSettings(): ReaderSettings {
     fontSize: DEFAULT_FONT_SIZE,
     lineHeight: DEFAULT_LINE_HEIGHT,
     fontFamily: "sans",
+    textDirection: "auto",
     maxWidth: DEFAULT_MAX_WIDTH,
     widthMode: "comfortable",
     closeOnEscape: true,
@@ -138,6 +143,7 @@ function loadSettings(): ReaderSettings {
         maxWidth: clamp(storedMaxWidth, MIN_MAX_WIDTH, MAX_MAX_WIDTH),
         widthMode: parsed.widthMode === "wide" ? "wide" : "comfortable",
         tocWidth: clampTocWidth(parsed.tocWidth),
+        textDirection: parsed.textDirection === "rtl" || parsed.textDirection === "ltr" ? parsed.textDirection : "auto",
         fontSize: storedNumber(parsed.fontSize, MIN_FONT_SIZE, MAX_FONT_SIZE, defaults.fontSize),
         lineHeight: storedNumber(parsed.lineHeight, MIN_LINE_HEIGHT, MAX_LINE_HEIGHT, defaults.lineHeight),
         tocOpen: storedBoolean(parsed.tocOpen, defaults.tocOpen),

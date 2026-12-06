@@ -371,6 +371,8 @@
   class="md-content prose prose-slate dark:prose-invert max-w-none mx-auto px-8 py-8 transition-all"
   class:wrap-code={$settings.wrapCodeBlocks}
   ontogglecapture={rememberSections}
+  class:dir-rtl={$settings.textDirection === "rtl"}
+  class:dir-ltr={$settings.textDirection === "ltr"}
   style="
     max-width: {getContentMaxWidth($settings)};
     font-size: {$settings.fontSize}px;
