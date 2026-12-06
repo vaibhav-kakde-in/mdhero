@@ -294,9 +294,10 @@ function buildRenderer(): MarkdownIt {
           return hljs.highlight(str, { language: lang }).value;
         } catch {}
       }
-      try {
-        return hljs.highlightAuto(str).value;
-      } catch {}
+      // No language, or one with no registered grammar: shown plain, as GitHub
+      // does (#158). Returning "" lets markdown-it escape the block as text.
+      // highlightAuto guessed instead, and read prose as Rust (apostrophes as
+      // lifetimes) and short snippets as anything.
       return "";
     },
   });
