@@ -136,13 +136,15 @@ fn strip_verbatim_prefix(path: String) -> String {
     path
 }
 
-#[tauri::command]
-pub fn resolve_path(path: String) -> Result<String, String> {
-    let p = Path::new(&path);
+pub(super) struct LaunchDirectory(pub std::io::Result<PathBuf>);
+
+fn resolve_from_launch_directory(p: &Path, launch: &LaunchDirectory) -> Result<String, String> {
     let absolute = if p.is_absolute() {
         p.to_path_buf()
     } else {
-        std::env::current_dir()
+        launch
+            .0
+            .as_ref()
             .map_err(|e| format!("Failed to determine current directory: {}", e))?
             .join(p)
     };
@@ -152,7 +154,15 @@ pub fn resolve_path(path: String) -> Result<String, String> {
         .unwrap_or(absolute)
         .to_str()
         .map(|s| strip_verbatim_prefix(s.to_string()))
-        .ok_or_else(|| format!("Path is not valid UTF-8: {}", path))
+        .ok_or_else(|| format!("Path is not valid UTF-8: {}", p.display()))
+}
+
+#[tauri::command]
+pub fn resolve_path(
+    path: String,
+    launch: tauri::State<'_, LaunchDirectory>,
+) -> Result<String, String> {
+    resolve_from_launch_directory(Path::new(&path), &launch)
 }
 
 /// Whether a path exists on disk. Used by the local-file-link handler (#30)
@@ -571,7 +581,10 @@ pub fn show_ai_context_menu(
 #[cfg(test)]
 mod fs_scope_tests {
     use super::test_support::scratch;
-    use super::{has_allowed_extension, read_markdown_file, write_markdown_file};
+    use super::{
+        has_allowed_extension, read_markdown_file, resolve_from_launch_directory,
+        strip_verbatim_prefix, write_markdown_file, LaunchDirectory,
+    };
     use std::fs;
     use std::path::Path;
 
@@ -580,6 +593,22 @@ mod fs_scope_tests {
         for ok in ["/x/a.md", "/x/a.MARKDOWN", "/x/a.Txt", "/x/a.mkd", "/x/a.mdx"] {
             assert!(has_allowed_extension(Path::new(ok)), "{ok} should be allowed");
         }
+    }
+
+    #[test]
+    fn resolves_relative_files_from_the_launch_directory() {
+        let dir = scratch("launch-directory");
+        let file = dir.join("launch note.md");
+        fs::write(&file, "# Launch note").unwrap();
+        let expected = strip_verbatim_prefix(file.canonicalize().unwrap().to_str().unwrap().into());
+        let launch = LaunchDirectory(Ok(dir.clone()));
+
+        assert_eq!(
+            resolve_from_launch_directory(Path::new("launch note.md"), &launch).unwrap(),
+            expected
+        );
+
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
