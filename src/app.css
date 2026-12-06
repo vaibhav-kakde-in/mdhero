@@ -21,11 +21,14 @@
    watches from 80px down) never saw it. Land it just below the chrome instead
    (`--anchor-top`, set in +page.svelte; 0 in zen mode). The split preview
    scrolls in its own pane below the chrome, so it needs no margin. Not in
-   MarkdownRenderer's <style>, so Quick Look, which has no chrome, keeps none. */
-article.md-content :is(h1, h2, h3, h4, h5, h6)[id] {
+   MarkdownRenderer's <style>, so Quick Look, which has no chrome, keeps none.
+   Any element with an id, not only headings: footnote references and notes
+   are link targets too (#187). With `html: false` every id in a document
+   comes from the renderer's own plugins. */
+article.md-content [id] {
   scroll-margin-top: var(--anchor-top, 0px);
 }
-.split-preview article.md-content :is(h1, h2, h3, h4, h5, h6)[id] {
+.split-preview article.md-content [id] {
   scroll-margin-top: 0;
 }
 
