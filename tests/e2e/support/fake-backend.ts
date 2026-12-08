@@ -27,6 +27,11 @@ export interface FakeSeed {
   /** Start as a brand-new user, with the first-run language picker showing.
    *  Off by default: tests start as someone who already chose English. */
   firstRun?: boolean;
+  /** Make local images fetchable by the page: their asset URLs point at
+   *  `/__asset/` on the dev server's own origin, for the spec to answer with
+   *  `page.route`. Off by default, because the real `asset:` scheme does not
+   *  load in a browser and most specs have no use for the pictures. */
+  serveAssets?: boolean;
 }
 
 export interface FakeCall {
@@ -184,7 +189,10 @@ export function installFakeBackend(seed: FakeSeed): void {
     runCallback,
     callbacks,
     metadata: { currentWindow: { label: "main" }, currentWebview: { windowLabel: "main", label: "main" } },
-    convertFileSrc: (p: string, protocol = "asset") => `${protocol}://localhost/${encodeURIComponent(p)}`,
+    convertFileSrc: (p: string, protocol = "asset") =>
+      seed.serveAssets
+        ? `${location.origin}/__asset/${encodeURIComponent(p)}`
+        : `${protocol}://localhost/${encodeURIComponent(p)}`,
   });
   w.__TAURI_EVENT_PLUGIN_INTERNALS__.unregisterListener = (_event: string, id: number) => callbacks.delete(id);
 
