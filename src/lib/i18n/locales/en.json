@@ -59,7 +59,9 @@
     "pdfTitle": "Export PDF",
     "settings": "Settings ({mod}+,)",
     "settingsAria": "Settings",
-    "theme": "Toggle theme"
+    "more": "More",
+    "copyAsRichText": "Copy as Rich Text",
+    "copyAsMarkdown": "Copy as Markdown"
   },
   "statusbar": {
     "words": {
@@ -217,6 +219,11 @@
   "settings": {
     "title": "Settings",
     "behavior": "Behavior",
+    "theme": "Theme",
+    "themeHint": "Follow the system, or always use light or dark.",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
     "closeOnEscape": "Close on Escape",
     "closeOnEscapeHint": "Press ESC to close the current tab. App quits after the last tab.",
     "restoreTabs": "Restore tabs on launch",

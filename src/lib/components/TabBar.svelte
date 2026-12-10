@@ -701,10 +701,11 @@
 {/if}
 
 <style>
-  /* Sticks right under the 44px toolbar (see utils/layout.ts). */
+  /* Sticks right under the toolbar, whose height it measures (see
+     --toolbar-h in utils/layout.ts). */
   .tabbar {
     position: sticky;
-    top: 44px;
+    top: var(--toolbar-h, 44px);
     z-index: 15;
     background: #dee1e6;
     padding: 6px 8px 0;

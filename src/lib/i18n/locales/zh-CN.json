@@ -59,7 +59,9 @@
     "pdfTitle": "导出 PDF",
     "settings": "设置 ({mod}+,)",
     "settingsAria": "设置",
-    "theme": "切换主题"
+    "more": "更多",
+    "copyAsRichText": "复制为富文本",
+    "copyAsMarkdown": "复制为 Markdown"
   },
   "statusbar": {
     "words": {
@@ -216,6 +218,11 @@
   "settings": {
     "title": "设置",
     "behavior": "行为",
+    "theme": "主题",
+    "themeHint": "跟随系统，或固定使用浅色 / 深色。",
+    "themeSystem": "跟随系统",
+    "themeLight": "浅色",
+    "themeDark": "深色",
     "closeOnEscape": "按 ESC 关闭",
     "closeOnEscapeHint": "按 ESC 关闭当前标签页。关闭最后一个标签页后退出应用。",
     "restoreTabs": "启动时恢复标签页",

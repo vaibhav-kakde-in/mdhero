@@ -174,7 +174,7 @@
 <style>
   .search-bar {
     position: fixed;
-    top: 44px;
+    top: var(--toolbar-h, 44px);
     right: 12px;
     z-index: 40;
     display: flex;
