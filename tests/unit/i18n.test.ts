@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { get } from "svelte/store";
 import en from "../../src/lib/i18n/locales/en.json";
+import ar from "../../src/lib/i18n/locales/ar.json";
 import de from "../../src/lib/i18n/locales/de.json";
 import es from "../../src/lib/i18n/locales/es.json";
 import fr from "../../src/lib/i18n/locales/fr.json";
@@ -43,7 +44,7 @@ const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
 
 describe("locale dictionaries", () => {
   const base = messages(en);
-  const dictionaries: Record<string, Dict> = { de, es, fr, "zh-CN": zhCN };
+  const dictionaries: Record<string, Dict> = { ar, de, es, fr, "zh-CN": zhCN };
 
   for (const [code, dict] of Object.entries(dictionaries)) {
     const own = messages(dict);
