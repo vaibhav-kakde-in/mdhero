@@ -62,7 +62,13 @@
   import { getCurrentSourceLine, scrollToSourceLine, type ViewMode } from "$lib/utils/scroll-sync";
   import { gutterHtml, gutterWidth, lineCount } from "$lib/utils/line-gutter";
   import { createWheelZoom } from "$lib/utils/wheel-zoom";
-  import { chromeTop, sideTabsWidth, SIDE_TABS_CHROME, TOP_TABS_CHROME } from "$lib/utils/layout";
+  import {
+    chromeTop,
+    chromeHeight,
+    sideTabsWidth,
+    TOOLBAR_HEIGHT,
+  } from "$lib/utils/layout";
+  import { toolbarHeight } from "$lib/stores/toolbar";
   import { saveProgress, getProgress } from "$lib/stores/readingProgress";
 
   let rendererReady = $state(false);
@@ -226,7 +232,13 @@
     const width = zenMode ? 0 : sideTabsWidth($settings);
     const root = document.documentElement;
     root.style.setProperty("--tabs-w", `${width}px`);
-    const chrome = width > 0 ? SIDE_TABS_CHROME : TOP_TABS_CHROME;
+    // The toolbar measures itself because it wraps to two rows on narrow
+    // windows. Zen mode unmounts it: nothing sits above the document, so
+    // panels anchored to the toolbar (search) start at the top. The chrome
+    // fallback keeps the editor's own offsets unchanged there.
+    const toolbar = zenMode ? 0 : $toolbarHeight;
+    const chrome = chromeHeight(zenMode ? TOOLBAR_HEIGHT : toolbar, width > 0);
+    root.style.setProperty("--toolbar-h", `${toolbar}px`);
     root.style.setProperty("--chrome-top", `${chrome}px`);
     // Where an in-page link (#heading) should land: below the chrome, or at
     // the very top in zen mode, which removes the toolbar and tab row

@@ -278,6 +278,7 @@
   /* Quick actions */
   .quick-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
   }
 
@@ -285,6 +286,10 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    /* Buttons wrap as whole units on narrow windows; the label itself must
+       never break into two lines inside a squeezed button. */
+    flex-shrink: 0;
+    white-space: nowrap;
     padding: 7px 14px;
     font-size: 12px;
     font-weight: 500;

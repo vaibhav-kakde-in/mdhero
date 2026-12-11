@@ -8,13 +8,13 @@
 
 import type { ReaderSettings } from "$lib/stores/settings";
 
-/** Height of the chrome when the tabs are on the side: the toolbar alone, as
- *  it renders since the View/Split/Edit switcher (#19). The side tabs panel
- *  starts right under it. */
-export const SIDE_TABS_CHROME = 44;
-/** Height of the chrome when the tabs are a row under the toolbar: the
- *  toolbar, then the 44px tab row, which sticks right under it. */
-export const TOP_TABS_CHROME = 88;
+/** Height of the tab row that sits under the toolbar, when the tabs are on
+ *  top. The row itself has no idea how tall the toolbar above it is. */
+export const TABS_ROW_HEIGHT = 44;
+/** The toolbar's single-row height — what it renders as since the
+ *  View/Split/Edit switcher (#19), and the value it starts from before it
+ *  has measured itself. */
+export const TOOLBAR_HEIGHT = 44;
 
 /** Width of the side tabs panel for these settings, 0 when tabs are on top. */
 export function sideTabsWidth(s: Pick<ReaderSettings, "tabsPosition" | "tabsWidth">): number {
@@ -26,5 +26,10 @@ export function chromeTop(): number {
   const value = parseFloat(
     getComputedStyle(document.documentElement).getPropertyValue("--chrome-top"),
   );
-  return Number.isFinite(value) ? value : TOP_TABS_CHROME;
+  return Number.isFinite(value) ? value : TOOLBAR_HEIGHT + TABS_ROW_HEIGHT;
+}
+
+/** Chrome height for a measured toolbar height and tab position. */
+export function chromeHeight(toolbarH: number, tabsOnSide: boolean): number {
+  return toolbarH + (tabsOnSide ? 0 : TABS_ROW_HEIGHT);
 }
