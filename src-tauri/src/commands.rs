@@ -335,11 +335,9 @@ pub fn list_folder_md_files(folder: String, max_depth: Option<u32>) -> Result<Ve
     let mut files: Vec<MdFile> = Vec::new();
     collect_md_files(root, root, depth_limit, 0, &mut files);
 
-    // Sort by most recent first
+    // Sort by most recent first. No cap: the home screen renders pinned
+    // folders as a collapsible tree, so large folders stay navigable.
     files.sort_by(|a, b| b.modified.cmp(&a.modified));
-
-    // Cap at 50 files to keep UI fast
-    files.truncate(50);
 
     Ok(files)
 }

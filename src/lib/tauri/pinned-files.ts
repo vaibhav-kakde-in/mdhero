@@ -12,7 +12,7 @@ export interface MdFile {
  * Read each pinned folder's Markdown files from disk, every time (#228). The
  * lists used to be read once and kept, so files that an agent or another tool
  * added later only showed after a restart. A scan is cheap: three levels deep,
- * hidden and build folders skipped, the 50 newest files (commands.rs). A
+ * hidden and build folders skipped, all Markdown files returned (commands.rs). A
  * folder that can't be read lists nothing rather than failing the rest.
  */
 export async function scanPinnedFolders(folders: readonly string[]): Promise<Record<string, MdFile[]>> {
