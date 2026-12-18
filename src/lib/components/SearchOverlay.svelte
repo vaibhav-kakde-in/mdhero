@@ -6,6 +6,7 @@
     searchTotal,
     resetSearch,
   } from "$lib/stores/search";
+  import { revealInDetails } from "$lib/utils/details";
   import { cycleIndex } from "$lib/utils/text-search";
   import { t } from "$lib/i18n";
 
@@ -69,6 +70,7 @@
     const target = marks[index];
     if (target) {
       target.classList.add("mdv-search-active");
+      revealInDetails(target);
       target.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }
