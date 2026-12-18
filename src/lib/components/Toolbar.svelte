@@ -72,6 +72,15 @@
     showMoreMenu = false;
   }
 
+  // Escape closes an open menu or the Aa panel and nothing else. Captured, so
+  // the page's own Escape handler doesn't also close the tab.
+  function handleMenuKeydown(e: KeyboardEvent) {
+    if (e.key !== "Escape" || !(showCopyMenu || showMoreMenu || showReaderControls)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    closeAll();
+  }
+
   function toggleReaderControls() {
     const next = !showReaderControls;
     closeAll();
@@ -144,6 +153,8 @@
   }
 
 </script>
+
+<svelte:window onkeydowncapture={handleMenuKeydown} />
 
 <header class="toolbar" bind:offsetHeight={height}>
   <div class="toolbar-left">
