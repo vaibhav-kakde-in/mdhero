@@ -771,7 +771,7 @@
 
   /* Narrow windows: shed the widest, least-used pieces first so the centred
      switcher keeps its room instead of colliding with either side. The
-     secondary icons fold into `.more-wrap`; below 540px the rest wraps to a
+     secondary icons fold into `.more-wrap`; below 580px the rest wraps to a
      second row rather than pushing anything off-screen. */
   @media (max-width: 960px) {
     .icon-secondary { display: none; }
@@ -779,29 +779,33 @@
   }
 
   /* The heading keeps shrinking with its ellipsis until here; below this both
-     it and the wordmark give way to the action buttons. */
-  @media (max-width: 800px) {
+     it and the wordmark give way to the action buttons. These widths fit the
+     longest labels (German), not only the English ones. */
+  @media (max-width: 860px) {
     .current-heading { display: none; }
     .toolbar-wordmark { display: none; }
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: 720px) {
     .opt-url { display: none; }
+  }
+
+  @media (max-width: 640px) {
     .toolbar { gap: 6px; padding: 6px 8px; }
     .btn-icon { padding: 5px 5px; }
     .mode-seg { padding: 0 6px; font-size: 11px; }
   }
 
-  /* The URL button is still on the toolbar down to 640px, so the overflow
+  /* The URL button is still on the toolbar down to 720px, so the overflow
      menu only offers it once that button is gone. */
-  @media (min-width: 641px) {
+  @media (min-width: 721px) {
     .more-url { display: none; }
   }
 
   /* Too narrow for three columns: let the right group wrap under the rest.
      The toolbar then grows past one row, and the tab row, editor and panels
      follow it through --toolbar-h / --chrome-top above. */
-  @media (max-width: 540px) {
+  @media (max-width: 580px) {
     .toolbar {
       display: flex;
       flex-wrap: wrap;
