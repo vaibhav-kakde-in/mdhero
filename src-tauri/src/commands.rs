@@ -331,7 +331,7 @@ pub fn list_folder_md_files(folder: String, max_depth: Option<u32>) -> Result<Ve
         return Ok(Vec::new());
     }
 
-    let depth_limit = max_depth.unwrap_or(3);
+    let depth_limit = max_depth.unwrap_or(8);
     let mut files: Vec<MdFile> = Vec::new();
     collect_md_files(root, root, depth_limit, 0, &mut files);
 
