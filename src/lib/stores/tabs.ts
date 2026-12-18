@@ -1,4 +1,5 @@
 import { writable, get } from "svelte/store";
+import { document as docStore } from "./document";
 import { dropHistory } from "../utils/edit-history";
 import {
   collapsedGroupIds,
@@ -176,6 +177,7 @@ function createTabStore() {
   }
 
   function addTab(filePath: string, fileName: string, content: string, renderedHtml: string, frontmatter?: Record<string, unknown> | null, wordCount?: number): string {
+    saveScrollPosition();
     const currentTabs = get(tabs);
 
     // If file is already open, switch to it
@@ -243,14 +245,20 @@ function createTabStore() {
     activeTabId.set(HOME_TAB_ID);
   }
 
+  /**
+   * Remember how far down the active tab is. Call it before leaving the tab
+   * and before anything replaces what the page shows. While another file is
+   * loading, or failed to load, the page's scroll position is not the tab's,
+   * so the last one saved is kept (#265).
+   */
   function saveScrollPosition() {
-    const currentId = get(activeTabId);
-    if (currentId) {
-      const scrollTop = window.scrollY;
-      tabs.update((ts) =>
-        ts.map((t) => (t.id === currentId ? { ...t, scrollTop } : t))
-      );
-    }
+    const active = getActiveTab();
+    const shown = get(docStore);
+    if (!active || shown.loading || shown.filePath !== active.filePath) return;
+    const scrollTop = window.scrollY;
+    tabs.update((ts) =>
+      ts.map((t) => (t.id === active.id ? { ...t, scrollTop } : t))
+    );
   }
 
   function switchTab(id: string) {
