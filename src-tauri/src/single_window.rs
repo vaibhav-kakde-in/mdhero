@@ -88,15 +88,8 @@ fn file_args(argv: &[String], cwd: &str) -> Vec<String> {
 /// and exits.
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 pub fn on_second_instance(app: &AppHandle, argv: Vec<String>, cwd: String) {
-    use tauri::Manager;
-
     crate::deliver_opened_files(app, file_args(&argv, &cwd));
-
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
-    }
+    crate::bring_to_front(app);
 }
 
 #[tauri::command]
