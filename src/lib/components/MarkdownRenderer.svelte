@@ -516,9 +516,41 @@
     margin-left: -1.5em;
   }
 
+  /* The plugin renders these as disabled inputs, and Chromium paints a disabled
+     checkbox flat grey whatever `accent-color` says, so the box is drawn here. */
   article :global(.task-list-item input[type="checkbox"]) {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 1em;
+    height: 1em;
     margin-right: 0.5em;
-    accent-color: #0891B2;
+    vertical-align: -0.125em;
+    border: 1.5px solid #c1c1c4;
+    border-radius: 4px;
+    background-color: transparent;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 0.75em;
+    opacity: 1;
+    /* Printing leaves backgrounds out, which would print a checked box empty. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+
+  article :global(.task-list-item input[type="checkbox"]:checked) {
+    border-color: #0891B2;
+    background-color: #0891B2;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+
+  :global(html.dark) article :global(.task-list-item input[type="checkbox"]) {
+    border-color: #636366;
+  }
+
+  :global(html.dark) article :global(.task-list-item input[type="checkbox"]:checked) {
+    border-color: #0891B2;
+    background-color: #0891B2;
   }
 
   /* Footnotes */
