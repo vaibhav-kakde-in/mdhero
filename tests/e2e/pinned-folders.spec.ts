@@ -95,3 +95,23 @@ test("pinning a folder in the Open dialog stays on the Folders tab and shows its
   await page.evaluate(() => (window as any).__mdhero_open_file());
   await expect(page.locator("button.dialog-tab.active")).toContainText("Recent");
 });
+
+// Pinning from the empty list removes the button that was clicked, so the focus
+// falls to the page, and Escape went there instead of to the dialog.
+test("Escape closes the Open dialog when nothing in it has the focus, and keeps the tab", async ({ page }) => {
+  await launch(page, { files: { [OLD]: "# Old\n" }, openAtLaunch: [OLD] });
+  const dialog = page.locator(".dialog-backdrop");
+  const openDialog = () => page.evaluate(() => (window as any).__mdhero_open_file());
+
+  await openDialog();
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  await openDialog();
+  await page.locator(".url-input-sm").focus();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".tab-label", { hasText: "old.md" })).toHaveCount(1);
+});

@@ -103,11 +103,13 @@
     }
   }
 
+  // On window, not on the dialog: pinning the first folder removes the button
+  // that had the focus, and the key then goes to the page. Captured, so the
+  // page's own Escape handler doesn't also act on it.
   function handleKeydown(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      visible = false;
-    }
+    if (!visible || e.key !== "Escape") return;
+    e.stopPropagation();
+    visible = false;
   }
 
   function formatTime(ts: number): string {
@@ -178,9 +180,11 @@
   });
 </script>
 
+<svelte:window onkeydowncapture={handleKeydown} />
+
 {#if visible}
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="dialog-backdrop" onclick={handleBackdropClick} onkeydown={handleKeydown}>
+  <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+  <div class="dialog-backdrop" onclick={handleBackdropClick}>
     <div class="dialog">
       <!-- Header -->
       <div class="dialog-header">
