@@ -532,6 +532,9 @@
     background-repeat: no-repeat;
     background-size: 0.75em;
     opacity: 1;
+    /* Printing leaves backgrounds out, which would print a checked box empty. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
     transition: background-color 120ms ease, border-color 120ms ease;
   }
 
