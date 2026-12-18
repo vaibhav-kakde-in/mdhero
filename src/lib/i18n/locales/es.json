@@ -59,7 +59,9 @@
     "pdfTitle": "Exportar PDF",
     "settings": "Configuración ({mod}+,)",
     "settingsAria": "Configuración",
-    "theme": "Cambiar tema"
+    "more": "Más",
+    "copyAsRichText": "Copiar como texto enriquecido",
+    "copyAsMarkdown": "Copiar como Markdown"
   },
   "statusbar": {
     "words": {
@@ -217,6 +219,11 @@
   "settings": {
     "title": "Configuración",
     "behavior": "Comportamiento",
+    "theme": "Tema",
+    "themeHint": "Seguir el sistema o usar siempre el tema claro u oscuro.",
+    "themeSystem": "Sistema",
+    "themeLight": "Claro",
+    "themeDark": "Oscuro",
     "closeOnEscape": "Cerrar con Escape",
     "closeOnEscapeHint": "Pulsa ESC para cerrar la pestaña actual. La aplicación se cierra tras la última pestaña.",
     "restoreTabs": "Restaurar pestañas al iniciar",
