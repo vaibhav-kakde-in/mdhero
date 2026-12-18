@@ -522,14 +522,14 @@
 
   /* Blockquotes */
   article :global(blockquote) {
-    border-left: 3px solid #0891B2;
-    padding-left: 1em;
-    margin-left: 0;
+    border-inline-start: 3px solid #0891B2;
+    padding-inline-start: 1em;
+    margin-inline-start: 0;
     color: #636366;
   }
 
   :global(html.dark) article :global(blockquote) {
-    border-left-color: rgba(8, 145, 178, 0.6);
+    border-inline-start-color: rgba(8, 145, 178, 0.6);
     color: #8e8e93;
   }
 
@@ -551,10 +551,25 @@
     border-top-color: #242426;
   }
 
+  /* Lists (#220). Each item has its own direction, so the room for its bullet
+     or number belongs to the item, not the list: on the list it stayed on the
+     left and a right-to-left item's bullet hung outside the text. And browsers
+     align an item to its list's side (`text-align: match-parent`), which left
+     right-to-left text on the left; `start` is the item's own side. */
+  article :global(ul),
+  article :global(ol) {
+    padding-inline-start: 0;
+  }
+
+  article :global(li) {
+    margin-inline-start: 1.625em;
+    text-align: start;
+  }
+
   /* Task lists */
   article :global(.task-list-item) {
     list-style: none;
-    margin-left: -1.5em;
+    margin-inline-start: 0.125em;
   }
 
   /* The plugin renders these as disabled inputs, and Chromium paints a disabled
@@ -564,7 +579,7 @@
     -webkit-appearance: none;
     width: 1em;
     height: 1em;
-    margin-right: 0.5em;
+    margin-inline-end: 0.5em;
     vertical-align: -0.125em;
     border: 1.5px solid #c1c1c4;
     border-radius: 4px;

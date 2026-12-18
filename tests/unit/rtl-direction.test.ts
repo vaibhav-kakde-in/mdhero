@@ -26,6 +26,21 @@ describe("dir=auto for bidirectional text", () => {
     expect(html).toContain('<li dir="auto"');
   });
 
+  // `auto` looks past children that have a `dir`, so a spaced-out item or a
+  // quote has to read its first paragraph's text itself (#220).
+  it("leaves the direction to the item or quote, not its first paragraph", () => {
+    expect(render("- פריט\n\n- שתיים")).toMatch(/<li dir="auto">\s*<p>פריט<\/p>/);
+    expect(render("> ציטוט")).toMatch(/<blockquote[^>]*\bdir="auto"[^>]*>\s*<p>ציטוט<\/p>/);
+  });
+
+  it("gives a footnote the direction of its own text", () => {
+    expect(render("מתן[^1]\n\n[^1]: הערה")).toMatch(/<li id="fn1" class="footnote-item" dir="auto">\s*<p>הערה/);
+  });
+
+  it("still lets every later paragraph pick its own direction", () => {
+    expect(render("- פריט\n\n  English.")).toMatch(/<p>פריט<\/p>\s*<p dir="auto">English\.<\/p>/);
+  });
+
   it("stamps dir=auto on table cells", () => {
     const html = render("| a | b |\n|---|---|\n| ג | ד |");
     expect(html).toContain('<th dir="auto"');
