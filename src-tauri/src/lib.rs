@@ -54,6 +54,16 @@ pub(crate) fn deliver_opened_files(app: &tauri::AppHandle, file_paths: Vec<Strin
     }
 }
 
+/// Bring the main window to the front, from behind other apps, hidden or
+/// minimized: someone just opened a file in it.
+pub(crate) fn bring_to_front(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
 /// Parse a `mdhero://open?path=<url-encoded-abs-path>` deep link into an
 /// absolute markdown file path. Returns None for any other action, a relative
 /// path, a non-markdown extension, or a file that doesn't exist — the scheme is
@@ -247,7 +257,12 @@ pub fn run() {
                     }
                 }
 
-                deliver_opened_files(app_handle, file_paths);
+                // macOS doesn't always bring the app forward itself when it
+                // hands over a file (#257).
+                if !file_paths.is_empty() {
+                    deliver_opened_files(app_handle, file_paths);
+                    bring_to_front(app_handle);
+                }
             }
         });
 }
