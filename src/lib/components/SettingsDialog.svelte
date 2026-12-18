@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { closeOnEscape } from "$lib/utils/dialog-escape";
   import { X } from "@lucide/svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { settings } from "$lib/stores/settings";
@@ -8,6 +9,7 @@
   import AILookupSettings from "./AILookupSettings.svelte";
 
   let { visible = $bindable(false) }: { visible: boolean } = $props();
+  let backdrop = $state<HTMLElement>();
 
   // Not in the settings store: a new launch decides whether to join this
   // window before its webview exists, so Rust owns this one (#71).
@@ -32,18 +34,13 @@
   function handleBackdropClick(e: MouseEvent) {
     if (e.target === e.currentTarget) visible = false;
   }
-
-  function handleKeydown(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      visible = false;
-    }
-  }
 </script>
 
+<svelte:window onkeydowncapture={(e) => closeOnEscape(e, backdrop, () => (visible = false))} />
+
 {#if visible}
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="dialog-backdrop" onclick={handleBackdropClick} onkeydown={handleKeydown}>
+  <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+  <div class="dialog-backdrop" bind:this={backdrop} onclick={handleBackdropClick}>
     <div class="dialog">
       <div class="dialog-header">
         <h2 class="dialog-title">{$t('settings.title')}</h2>

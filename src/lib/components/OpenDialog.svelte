@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { MOD } from "$lib/utils/platform";
+  import { closeOnEscape } from "$lib/utils/dialog-escape";
   import { open as openDirDialog } from "@tauri-apps/plugin-dialog";
   import { openFile, openFileDialog } from "$lib/tauri/files";
   import { recentFiles, removeRecentFile } from "$lib/stores/recents";
@@ -15,6 +16,7 @@
   import { t, translate, formatRelativeTime } from "$lib/i18n";
 
   let { visible = $bindable(false) }: { visible: boolean } = $props();
+  let backdrop = $state<HTMLElement>();
 
   let urlInput = $state("");
   let urlLoading = $state(false);
@@ -103,15 +105,6 @@
     }
   }
 
-  // On window, not on the dialog: pinning the first folder removes the button
-  // that had the focus, and the key then goes to the page. Captured, so the
-  // page's own Escape handler doesn't also act on it.
-  function handleKeydown(e: KeyboardEvent) {
-    if (!visible || e.key !== "Escape") return;
-    e.stopPropagation();
-    visible = false;
-  }
-
   function formatTime(ts: number): string {
     return formatRelativeTime(ts, $t);
   }
@@ -180,11 +173,11 @@
   });
 </script>
 
-<svelte:window onkeydowncapture={handleKeydown} />
+<svelte:window onkeydowncapture={(e) => closeOnEscape(e, backdrop, () => (visible = false))} />
 
 {#if visible}
   <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-  <div class="dialog-backdrop" onclick={handleBackdropClick}>
+  <div class="dialog-backdrop" bind:this={backdrop} onclick={handleBackdropClick}>
     <div class="dialog">
       <!-- Header -->
       <div class="dialog-header">
