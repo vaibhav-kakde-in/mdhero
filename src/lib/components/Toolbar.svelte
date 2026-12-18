@@ -1,5 +1,6 @@
 <script lang="ts">
   import { document } from "../stores/document";
+  import { printPage } from "$lib/tauri/print";
   import { MOD } from "$lib/utils/platform";
   import { settings } from "../stores/settings";
   import { themeMode, cycleTheme } from "../stores/theme";
@@ -84,12 +85,8 @@
     }));
   }
 
-  // `@tauri-apps/api` exposes no print() on Webview or Window (checked through
-  // 2.11), so the former try-branch calling `getCurrentWebview().print()` was
-  // undefined at runtime and always fell through to this. Same behaviour, no
-  // dead code, no type error.
   function handleExportPdf() {
-    window.print();
+    printPage();
   }
 
   async function handleCopyRichText() {

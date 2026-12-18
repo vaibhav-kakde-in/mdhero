@@ -1,5 +1,6 @@
 mod commands;
 pub mod menu;
+mod print;
 mod single_window;
 mod watcher;
 
@@ -136,6 +137,7 @@ pub fn run() {
             single_window::get_open_in_existing_window,
             single_window::set_open_in_existing_window,
             menu::set_menu_language,
+            print::print_page,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
