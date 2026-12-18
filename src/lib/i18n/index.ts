@@ -19,6 +19,7 @@
  */
 import { derived, get, writable } from "svelte/store";
 import en from "./locales/en.json";
+import ar from "./locales/ar.json";
 import de from "./locales/de.json";
 import es from "./locales/es.json";
 import fr from "./locales/fr.json";
@@ -31,6 +32,7 @@ export const STORAGE_KEY = "mdhero_locale";
 
 export const SUPPORTED_LOCALES = [
   { code: "en", label: "English", nativeName: "English" },
+  { code: "ar", label: "Arabic", nativeName: "العربية" },
   { code: "de", label: "German", nativeName: "Deutsch" },
   { code: "es", label: "Spanish", nativeName: "Español" },
   { code: "fr", label: "French", nativeName: "Français" },
@@ -55,6 +57,7 @@ function flatten(dict: Record<string, unknown>, prefix = ""): Record<string, str
 
 const messages: Record<Locale, Record<string, string>> = {
   en: flatten(en),
+  ar: flatten(ar),
   de: flatten(de),
   es: flatten(es),
   fr: flatten(fr),
