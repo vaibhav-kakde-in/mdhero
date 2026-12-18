@@ -394,13 +394,38 @@ export function renderFull(markdown: string, baseDir?: string): RenderResult {
   return { html, frontmatter, wordCount, assetPaths, isMarp: isMarpDoc(frontmatter) };
 }
 
+/**
+ * Version stamped on every local image URL. The asset protocol answers with no
+ * caching headers, so the webview keeps an image it has decoded and serves it
+ * again for as long as the URL stays the same: an image edited on disk kept its
+ * old picture through any number of reopens. Bumping the version when a
+ * document is read from disk changes every URL, so the next render fetches the
+ * files again. It starts from the clock so a restart never reuses an old URL.
+ */
+let assetVersion = Date.now();
+
+/**
+ * Make the next render fetch local images from disk again. Call it when a
+ * document is (re)read from disk, not on every render: an editor keystroke
+ * that changed the URLs would reload every image and make them flicker.
+ */
+export function refreshLocalAssets(): void {
+  assetVersion += 1;
+}
+
+/** The asset protocol URL for a local file, stamped with the current version.
+ *  Tauri resolves the file from the URL's path only, so the query is ignored. */
+function localAssetUrl(imagePath: string): string {
+  return `${convertFileSrc(imagePath)}?v=${assetVersion}`;
+}
+
 function resolveRelativeImages(html: string, baseDir: string, collected: string[]): string {
   return html.replace(
     /(<img\s[^>]*?\bsrc=")(?!https?:\/\/|data:|blob:|asset:|file:)([^"]+)(")/gi,
     (_match, before, src, after) => {
       const imagePath = resolveLocalPath(src, baseDir);
       try {
-        const url = `${before}${convertFileSrc(imagePath)}${after}`;
+        const url = `${before}${localAssetUrl(imagePath)}${after}`;
         collected.push(imagePath);
         return url;
       } catch {
@@ -425,7 +450,7 @@ function resolveSrcset(srcset: string, baseDir: string, collected: string[]): st
 
       try {
         const imagePath = resolveLocalPath(src, baseDir);
-        const converted = convertFileSrc(imagePath);
+        const converted = localAssetUrl(imagePath);
         collected.push(imagePath);
         return [converted, ...descriptor].join(" ");
       } catch {

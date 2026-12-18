@@ -4,7 +4,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { document } from "../stores/document";
 import { tabStore } from "../stores/tabs";
-import { renderFull } from "../renderer/pipeline";
+import { refreshLocalAssets, renderFull } from "../renderer/pipeline";
 import { addRecentFile } from "../stores/recents";
 import { pinnedFolders } from "../stores/pinned";
 import { basename } from "../utils/path";
@@ -36,6 +36,9 @@ export async function openFile(path: string): Promise<void> {
 
   try {
     const content = await readMarkdownFile(absolutePath);
+    // Opening is how a user asks for what is on disk now, images included:
+    // reopening an open tab must not show an image edited since from cache.
+    refreshLocalAssets();
     const result = renderFull(content, baseDir);
 
     // Whitelist the document's local images with the asset protocol before the
@@ -244,6 +247,7 @@ export async function reloadFile(path: string): Promise<void> {
     const absolutePath = await resolvePath(path);
     const content = await readMarkdownFile(absolutePath);
     const baseDir = getBaseDir(absolutePath);
+    refreshLocalAssets();
     const result = renderFull(content, baseDir);
     const fileName = basename(absolutePath);
 
