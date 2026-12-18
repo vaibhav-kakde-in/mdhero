@@ -41,9 +41,17 @@
   // Pinned folders are read fresh on mount, when the pinned list changes, and
   // when the window regains focus, so files added by another program show
   // without a restart (#228). The old list stays on screen until the new one
-  // is in.
+  // is in. Scans can finish out of order, so a result is only shown if its
+  // scan started after the one on screen.
+  let scansStarted = 0;
+  let scanShown = 0;
   async function refreshFolders(folders: readonly string[]) {
-    folderFiles = await scanPinnedFolders(folders);
+    const scan = ++scansStarted;
+    const files = await scanPinnedFolders(folders);
+    if (scan > scanShown) {
+      scanShown = scan;
+      folderFiles = files;
+    }
   }
   $effect(() => {
     void refreshFolders($pinnedFolders);
@@ -55,9 +63,6 @@
       const selected = await open({ directory: true, multiple: false });
       if (selected && typeof selected === "string") {
         pinnedFolders.add(selected);
-        invoke<MdFile[]>("list_folder_md_files", { folder: selected }).then((files) => {
-          folderFiles = { ...folderFiles, [selected]: files };
-        }).catch(() => {});
       }
     } catch {}
   }

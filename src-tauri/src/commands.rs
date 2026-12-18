@@ -324,7 +324,9 @@ pub struct PlanFile {
     pub modified: u64,
 }
 
-#[tauri::command]
+// `async` runs the scan off the main thread, so a big or slow folder can't
+// freeze the window while it is read.
+#[tauri::command(async)]
 pub fn list_folder_md_files(folder: String, max_depth: Option<u32>) -> Result<Vec<MdFile>, String> {
     let root = Path::new(&folder);
     if !root.exists() || !root.is_dir() {
@@ -370,8 +372,17 @@ fn collect_md_files(
             }
         }
 
+        // Take the type from the listing: asking again is a round trip per
+        // entry on a slow share. A symlink is still resolved, so linked
+        // folders and files are followed.
+        let (is_dir, is_file) = match entry.file_type() {
+            Ok(t) if t.is_symlink() => (path.is_dir(), path.is_file()),
+            Ok(t) => (t.is_dir(), t.is_file()),
+            Err(_) => continue,
+        };
+
         // Skip common non-content directories
-        if path.is_dir() {
+        if is_dir {
             if let Some(name) = path.file_name() {
                 let n = name.to_string_lossy();
                 if matches!(
@@ -391,7 +402,7 @@ fn collect_md_files(
             continue;
         }
 
-        if path.is_file() {
+        if is_file {
             if let Some(ext) = path.extension() {
                 if ext == "md" || ext == "markdown" || ext == "mdown" || ext == "mkd" {
                     let name = path
@@ -893,5 +904,146 @@ mod asset_scope_tests {
 
         let (allowed, _) = partition_assets(doc, &[s(&dir)], &[pic]);
         assert_eq!(allowed.len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod pinned_folder_scan_tests {
+    use super::list_folder_md_files;
+    use super::test_support::scratch;
+    use std::fs;
+    use std::path::Path;
+    use std::time::{Duration, SystemTime};
+
+    fn touch(path: &Path) {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, b"x").unwrap();
+    }
+
+    /// What a scan of `dir` lists: sorted relative paths, `/`-separated.
+    fn scan(dir: &Path, max_depth: Option<u32>) -> Vec<String> {
+        let mut found: Vec<String> = list_folder_md_files(dir.to_string_lossy().into_owned(), max_depth)
+            .unwrap()
+            .into_iter()
+            .map(|f| f.rel_path.replace('\\', "/"))
+            .collect();
+        found.sort();
+        found
+    }
+
+    #[test]
+    fn lists_only_markdown_files() {
+        let dir = scratch("pinned-scan");
+        for name in ["a.md", "b.markdown", "c.mdown", "d.mkd", "e.txt", "f.mdx", "g.md.bak", "README"] {
+            touch(&dir.join(name));
+        }
+        // A folder is walked, never listed, whatever it is called.
+        fs::create_dir_all(dir.join("folder.md")).unwrap();
+
+        assert_eq!(scan(&dir, None), ["a.md", "b.markdown", "c.mdown", "d.mkd"]);
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn skips_hidden_entries_and_build_folders_at_any_level() {
+        let dir = scratch("pinned-scan");
+        touch(&dir.join("docs/kept.md"));
+        touch(&dir.join(".hidden.md"));
+        touch(&dir.join(".obsidian/note.md"));
+        for skipped in ["node_modules", "target", "dist", "build", "__pycache__", "vendor"] {
+            touch(&dir.join(skipped).join("note.md"));
+            touch(&dir.join("docs").join(skipped).join("note.md"));
+        }
+
+        assert_eq!(scan(&dir, None), ["docs/kept.md"]);
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn stops_three_folders_down_unless_given_another_depth() {
+        let dir = scratch("pinned-scan");
+        touch(&dir.join("0.md"));
+        touch(&dir.join("a/1.md"));
+        touch(&dir.join("a/b/2.md"));
+        touch(&dir.join("a/b/c/3.md"));
+        touch(&dir.join("a/b/c/d/4.md"));
+
+        assert_eq!(scan(&dir, None), ["0.md", "a/1.md", "a/b/2.md", "a/b/c/3.md"]);
+        assert_eq!(scan(&dir, Some(1)), ["0.md", "a/1.md"]);
+        assert_eq!(scan(&dir, Some(0)), ["0.md"]);
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn keeps_the_fifty_newest_files_newest_first() {
+        let dir = scratch("pinned-scan");
+        let an_hour_ago = SystemTime::now() - Duration::from_secs(3600);
+        for i in 0..60u64 {
+            let path = dir.join(format!("sub{}/{i:02}.md", i % 3));
+            touch(&path);
+            let file = fs::File::options().write(true).open(&path).unwrap();
+            file.set_modified(an_hour_ago + Duration::from_secs(i)).unwrap();
+        }
+
+        let files = list_folder_md_files(dir.to_string_lossy().into_owned(), None).unwrap();
+
+        let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
+        let newest_fifty: Vec<String> = (10..60).rev().map(|i| format!("{i:02}.md")).collect();
+        assert_eq!(names, newest_fifty);
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_folder_that_is_not_there_lists_nothing() {
+        let dir = scratch("pinned-scan");
+
+        assert!(scan(&dir.join("gone"), None).is_empty());
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    // The walk takes each entry's type from the directory listing, which does
+    // not follow symlinks; a symlink has to be resolved to keep being listed.
+    #[cfg(unix)]
+    #[test]
+    fn follows_symlinks_to_folders_and_files() {
+        use std::os::unix::fs::symlink;
+
+        let dir = scratch("pinned-scan");
+        let elsewhere = scratch("pinned-scan-target");
+        touch(&elsewhere.join("linked.md"));
+        symlink(&elsewhere, dir.join("docs")).unwrap();
+        symlink(elsewhere.join("linked.md"), dir.join("alias.md")).unwrap();
+        symlink(dir.join("nowhere.md"), dir.join("broken.md")).unwrap();
+
+        assert_eq!(scan(&dir, None), ["alias.md", "docs/linked.md"]);
+
+        fs::remove_dir_all(&dir).ok();
+        fs::remove_dir_all(&elsewhere).ok();
+    }
+
+    // A junction is the Windows link that needs no privilege to create.
+    #[cfg(windows)]
+    #[test]
+    fn follows_a_junction_to_a_folder() {
+        let dir = scratch("pinned-scan");
+        let elsewhere = scratch("pinned-scan-target");
+        touch(&elsewhere.join("linked.md"));
+        let made = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(dir.join("docs"))
+            .arg(&elsewhere)
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "mklink /J failed: {made:?}");
+
+        assert_eq!(scan(&dir, None), ["docs/linked.md"]);
+
+        fs::remove_dir_all(&dir).ok();
+        fs::remove_dir_all(&elsewhere).ok();
     }
 }
