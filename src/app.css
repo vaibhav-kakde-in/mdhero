@@ -92,6 +92,11 @@ html.dark ::-webkit-scrollbar-thumb {
     line-height: 1.5 !important;
   }
 
+  /* The page margin is enough above a document that starts with a heading. */
+  main > article:first-child > :first-child {
+    margin-top: 0 !important;
+  }
+
   pre {
     white-space: pre-wrap !important;
     word-break: break-word !important;
