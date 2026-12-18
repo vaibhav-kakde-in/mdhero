@@ -106,3 +106,9 @@ test("printing opens every section, and closes them again after", async ({ page 
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   expect([await isOpen(page, "First"), await isOpen(page, "Nested"), await isOpen(page, "Second")]).toEqual([false, false, false]);
 });
+
+test("a right-to-left section reads from the right", async ({ page }) => {
+  await start(page, "<details open>\n<summary>بخش اول</summary>\n\n- یک\n\n</details>\n\n<details open>\n<summary>English</summary>\n\nText.\n\n</details>\n");
+  const directions = await page.locator("article summary").evaluateAll((all) => all.map((el) => getComputedStyle(el).direction));
+  expect(directions).toEqual(["rtl", "ltr"]);
+});
