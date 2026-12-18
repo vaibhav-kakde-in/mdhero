@@ -18,7 +18,7 @@ vi.mock("../../src/lib/stores/pinned", () => ({ pinnedFolders: { subscribe: (run
 vi.mock("../../src/lib/stores/recents", () => ({ addRecentFile: vi.fn() }));
 vi.mock("../../src/lib/stores/document", () => ({ document: { set: documentSet } }));
 vi.mock("../../src/lib/stores/tabs", () => ({
-  tabStore: { updateTabContent, reloadFromDisk, addTab, rebindPath, setEditing: vi.fn(), getActiveTab: () => activeTab },
+  tabStore: { updateTabContent, reloadFromDisk, addTab, rebindPath, setEditing: vi.fn(), saveScrollPosition: vi.fn(), getActiveTab: () => activeTab },
 }));
 
 const { reloadFile, openFile, openFileDialog, saveAsNewDocument, watchFile, unwatchFile } = await import("../../src/lib/tauri/files");
