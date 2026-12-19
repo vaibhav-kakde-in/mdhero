@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { MOD } from "$lib/utils/platform";
   import { open } from "@tauri-apps/plugin-dialog";
@@ -35,6 +36,7 @@
 
   function buildFolderTree(root: string, files: MdFile[]): FolderNode {
     const rootNode: FolderNode = { name: basename(root), path: root, files: [], subfolders: [] };
+    const normRoot = root.replace(/\\/g, "/"); // Windows roots use '\'; keep node paths consistent
     const nodes = new Map<string, FolderNode>([["", rootNode]]);
     for (const file of files) {
       const parts = file.rel_path.split(/[\\/]/);
@@ -45,7 +47,7 @@
         prefix = prefix ? `${prefix}/${part}` : part;
         let node = nodes.get(prefix);
         if (!node) {
-          node = { name: part, path: `${root}/${prefix}`, files: [], subfolders: [] };
+          node = { name: part, path: `${normRoot}/${prefix}`, files: [], subfolders: [] };
           nodes.set(prefix, node);
           parent.subfolders.push(node);
         }
@@ -122,6 +124,25 @@
   }
   $effect(() => {
     void refreshFolders($pinnedFolders);
+  });
+  $effect(() => {
+    // Prune expanded-folder keys outside the pinned roots, so unpinned or
+    // renamed folders don't accumulate in localStorage forever. untrack:
+    // toggling a folder must not re-run this (and must not trigger a rescan).
+    const folders = $pinnedFolders;
+    untrack(() => {
+      const pruned = Object.fromEntries(
+        Object.entries(expandedFolders).filter(([p]) =>
+          folders.some((f) => p === f || p.startsWith(f.replace(/\\/g, "/") + "/") || p.startsWith(f + "/"))
+        )
+      );
+      if (Object.keys(pruned).length !== Object.keys(expandedFolders).length) {
+        expandedFolders = pruned;
+        try {
+          localStorage.setItem(EXPANDED_KEY, JSON.stringify(expandedFolders));
+        } catch {}
+      }
+    });
   });
   $effect(() => onWindowFocus(() => void refreshFolders($pinnedFolders)));
 

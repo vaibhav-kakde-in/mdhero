@@ -417,13 +417,21 @@ fn collect_md_files(
             // Skip a linked folder that leads back to one the scan is
             // already inside (a loop). Links to outside folders are still
             // followed: only ancestors are rejected, not every seen path.
-            if let Ok(canon) = fs::canonicalize(&path) {
-                if ancestors.contains(&canon) {
-                    continue;
+            match fs::canonicalize(&path) {
+                Ok(canon) => {
+                    if ancestors.contains(&canon) {
+                        continue;
+                    }
+                    ancestors.push(canon);
+                    collect_md_files(root, &path, max_depth, current_depth + 1, ancestors, files);
+                    ancestors.pop();
                 }
-                ancestors.push(canon);
-                collect_md_files(root, &path, max_depth, current_depth + 1, ancestors, files);
-                ancestors.pop();
+                // Canonicalize can fail (broken link, permissions, an
+                // unusual FS); the folder is still walked, just without
+                // loop protection at this level.
+                Err(_) => {
+                    collect_md_files(root, &path, max_depth, current_depth + 1, ancestors, files);
+                }
             }
             continue;
         }
