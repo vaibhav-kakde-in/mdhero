@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { MOD } from "$lib/utils/platform";
   import { open as openDirDialog } from "@tauri-apps/plugin-dialog";
@@ -119,9 +120,18 @@
   }
 
   // Read every pinned folder fresh each time: the dialog stays mounted, so a
-  // list read once used to be kept until a restart (#228).
+  // list read once used to be kept until a restart (#228). Scans can finish
+  // out of order, so a result is only shown if its scan started after the
+  // one on screen.
+  let scansStarted = 0;
+  let scanShown = 0;
   async function loadFolderFiles() {
-    folderFiles = await scanPinnedFolders($pinnedFolders);
+    const scan = ++scansStarted;
+    const files = await scanPinnedFolders($pinnedFolders);
+    if (scan > scanShown) {
+      scanShown = scan;
+      folderFiles = files;
+    }
   }
 
   // Coming back to MDHero with the dialog open picks up files added meanwhile.
@@ -132,8 +142,7 @@
       const selected = await openDirDialog({ directory: true, multiple: false });
       if (selected && typeof selected === "string") {
         pinnedFolders.add(selected);
-        const files = await invoke<MdFile[]>("list_folder_md_files", { folder: selected });
-        folderFiles = { ...folderFiles, [selected]: files };
+        expandedDialogFolders = new Set(expandedDialogFolders).add(selected);
       }
     } catch {}
   }
@@ -151,8 +160,12 @@
     }
   });
 
+  // Each time the dialog opens, and only then: reading the pinned folders here
+  // without `untrack` ran this again when one was pinned, which switched back
+  // to the Recent tab.
   $effect(() => {
-    if (visible) {
+    if (!visible) return;
+    untrack(() => {
       activeTab = "recent";
       urlInput = "";
       urlError = "";
@@ -161,7 +174,7 @@
       // Preload in background
       loadPlans();
       loadFolderFiles();
-    }
+    });
   });
 </script>
 

@@ -36,6 +36,12 @@ tauri-plugin-updater = "2"
 [target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
 tauri-plugin-single-instance = "2"
 
+# Printing with page margins (src/print.rs). Tauri already uses these crates.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPrintInfo", "NSPrintOperation", "NSResponder", "NSView", "NSWindow"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "WKWebView", "objc2-app-kit"] }
+
 [dev-dependencies]
 # `test` enables Tauri's mock runtime (tauri::test) used by the menu test.
 tauri = { version = "2", features = ["test"] }

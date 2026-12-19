@@ -23,16 +23,22 @@ export async function openFile(path: string): Promise<void> {
   const fileName = basename(absolutePath);
   const baseDir = getBaseDir(absolutePath);
 
-  document.set({
-    filePath: absolutePath,
-    fileName,
-    content: "",
-    renderedHtml: "",
-    frontmatter: null,
-    wordCount: 0,
-    loading: true,
-    error: null,
-  });
+  // Clearing the page for the loading state sends it to the top, so the place
+  // in the current tab is saved first. Opening the file already on screen
+  // doesn't clear it: no tab switch follows that would restore the place (#265).
+  tabStore.saveScrollPosition();
+  if (tabStore.getActiveTab()?.filePath !== absolutePath) {
+    document.set({
+      filePath: absolutePath,
+      fileName,
+      content: "",
+      renderedHtml: "",
+      frontmatter: null,
+      wordCount: 0,
+      loading: true,
+      error: null,
+    });
+  }
 
   try {
     const content = await readMarkdownFile(absolutePath);

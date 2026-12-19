@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
+  import { printPage } from "$lib/tauri/print";
   import { document as docStore } from "$lib/stores/document";
   import { tabStore, HOME_TAB_ID, type Tab } from "$lib/stores/tabs";
   import { initRenderer, renderFull, resolveLocalPath, isMarpDoc, setHardLineBreaks } from "$lib/renderer/pipeline";
@@ -663,11 +664,9 @@
     if (!$docStore.renderedHtml || activeTab?.isEditing) return;
     printInFlight = true;
     try {
-      window.print();
+      printPage();
     } finally {
-      // window.print() is modal on every platform we ship, so by the time it
-      // returns the dialog has been dismissed; a short hold covers the
-      // menu+keydown pair arriving back to back.
+      // A short hold covers the menu+keydown pair arriving back to back.
       setTimeout(() => { printInFlight = false; }, 300);
     }
   }
@@ -1708,8 +1707,10 @@
     .raw-source {
       border: none !important;
     }
-    /* The ToC sidebar isn't printed, so neither is the room left for it. */
-    .content-main.toc-spaced {
+    /* The ToC sidebar and the side tabs aren't printed, so neither is the room
+       left for them. */
+    .content-main.toc-spaced,
+    .doc-area {
       padding-left: 0;
     }
   }
