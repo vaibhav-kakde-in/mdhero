@@ -14,6 +14,7 @@
     html = "",
     onImageClick = (_src: string, _all: string[], _idx: number) => {},
     onLocalLink,
+    onTaskToggle,
   }: {
     html: string;
     onImageClick?: (src: string, allImages: string[], index: number) => void;
@@ -24,6 +25,13 @@
      * fall back to the external opener.
      */
     onLocalLink?: (href: string) => void;
+    /**
+     * Called when a task-list checkbox is clicked, with the item's line in the
+     * document (`data-task-line`) and the state the click asks for. When
+     * omitted, the checkboxes stay disabled. The box itself does not change:
+     * it shows the new state once the document does.
+     */
+    onTaskToggle?: (line: number, checked: boolean) => void;
   } = $props();
 
   /** True for hrefs that are real URLs (browser/mail/etc.), not filesystem paths. */
@@ -183,8 +191,9 @@
   });
 
   $effect(() => {
-    // Re-run when html changes
+    // Re-run when html changes, or when checkboxes start or stop being clickable
     html;
+    onTaskToggle;
 
     // A re-render (e.g. opening a linked file in a new tab) replaces the
     // article, so a hover's mouseleave may never fire — clear any stuck tooltip.
@@ -211,6 +220,8 @@
 
       // Open external links in system browser
       addLinkHandlers();
+
+      addTaskToggleHandlers();
 
       // Render Mermaid diagrams
       renderMermaidBlocks();
@@ -298,6 +309,34 @@
         }
       });
     });
+  }
+
+  function addTaskToggleHandlers() {
+    if (!articleEl) return;
+    const items = articleEl.querySelectorAll<HTMLElement>("li.task-list-item[data-task-line]");
+    for (const item of items) {
+      const box = item.querySelector<HTMLInputElement>(":scope > label > input.task-list-item-checkbox, :scope > input.task-list-item-checkbox");
+      if (!box) continue;
+      box.disabled = !onTaskToggle;
+      if (box.dataset.taskBound) continue;
+      box.dataset.taskBound = "true";
+      const line = Number(item.dataset.taskLine);
+      // While a click is dispatched the box already shows the state it asks
+      // for; cancelling it puts the old one back once the handlers have run.
+      box.addEventListener("click", (e) => {
+        e.preventDefault();
+        onTaskToggle?.(line, box.checked);
+      });
+      // The plugin wraps the item's text in the checkbox's <label>, so a click
+      // on the text would tick the box too. Only the box itself does. A link
+      // in the text is left alone: a label never activates for one.
+      const label = box.parentElement;
+      if (label?.tagName === "LABEL") {
+        label.addEventListener("click", (e) => {
+          if (e.target !== box && !(e.target as Element).closest("a")) e.preventDefault();
+        });
+      }
+    }
   }
 
   function addCodeCopyButtons() {
@@ -546,6 +585,19 @@
 
   :global(html.dark) article :global(.task-list-item input[type="checkbox"]) {
     border-color: #636366;
+  }
+
+  article :global(.task-list-item input[type="checkbox"]:enabled) {
+    cursor: pointer;
+  }
+
+  article :global(.task-list-item input[type="checkbox"]:enabled:not(:checked):hover) {
+    border-color: #0891B2;
+  }
+
+  article :global(.task-list-item input[type="checkbox"]:focus-visible) {
+    outline: 2px solid #0891B2;
+    outline-offset: 2px;
   }
 
   :global(html.dark) article :global(.task-list-item input[type="checkbox"]:checked) {
