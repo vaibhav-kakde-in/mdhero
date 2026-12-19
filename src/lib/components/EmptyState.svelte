@@ -65,9 +65,29 @@
     return node.files.length + node.subfolders.reduce((n, s) => n + countFiles(s), 0);
   }
 
-  let expandedFolders = $state<Record<string, boolean>>({});
+  // Expanded state survives leaving the home screen and a restart (#267 review).
+  const EXPANDED_KEY = "mdhero_expanded_folders";
+  function loadExpanded(): Record<string, boolean> {
+    try {
+      return JSON.parse(localStorage.getItem(EXPANDED_KEY) ?? "{}");
+    } catch {
+      return {};
+    }
+  }
+  let expandedFolders = $state<Record<string, boolean>>(loadExpanded());
   function toggleFolder(path: string) {
     expandedFolders[path] = !expandedFolders[path];
+    try {
+      localStorage.setItem(EXPANDED_KEY, JSON.stringify(expandedFolders));
+    } catch {}
+  }
+
+  // An open folder draws only its first files; rendering thousands of rows at
+  // once freezes the window (#267 review). "Show more" reveals the next page.
+  const FILES_PAGE = 100;
+  let shownFiles = $state<Record<string, number>>({});
+  function showMore(path: string) {
+    shownFiles[path] = (shownFiles[path] ?? FILES_PAGE) + 500;
   }
   let plansHidden = $state(localStorage.getItem("mdhero_plans_hidden") === "true");
 
@@ -94,7 +114,7 @@
   let scanShown = 0;
   async function refreshFolders(folders: readonly string[]) {
     const scan = ++scansStarted;
-    const files = await scanPinnedFolders(folders);
+    const files = await scanPinnedFolders(folders, 0); // 0 = no cap, the tree paginates instead
     if (scan > scanShown) {
       scanShown = scan;
       folderFiles = files;
@@ -189,7 +209,7 @@
   <!-- Folder tree: subfolder rows (click to expand) above the folder's own files -->
   {#snippet folderTree(node: FolderNode, depth: number)}
     {#each node.subfolders as sub (sub.path)}
-      <button class="item" style={depth > 0 ? `padding-left: ${12 + depth * 16}px` : ''} onclick={() => toggleFolder(sub.path)}>
+      <button class="item" style={depth > 0 ? `padding-left: ${12 + depth * 16}px` : ''} aria-expanded={!!expandedFolders[sub.path]} onclick={() => toggleFolder(sub.path)}>
         <div class="item-icon folder">
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.5l3-2.5h8v9H1.5V4.5z"/><line x1="1.5" y1="4.5" x2="4.5" y2="4.5"/></svg>
         </div>
@@ -203,9 +223,15 @@
         {@render folderTree(sub, depth + 1)}
       {/if}
     {/each}
-    {#each node.files as file (file.path)}
+    {@const shown = shownFiles[node.path] ?? FILES_PAGE}
+    {#each node.files.slice(0, shown) as file (file.path)}
       {@render fileRow(file.name, depth > 0 ? file.rel_path : '', formatTime(file.modified), () => openFile(file.path), 'file', depth)}
     {/each}
+    {#if node.files.length > shown}
+      <button class="item show-more" style={depth > 0 ? `padding-left: ${12 + depth * 16}px` : ''} onclick={() => showMore(node.path)}>
+        <span class="show-more-label">{$t('empty.showMore')} ({node.files.length - shown})</span>
+      </button>
+    {/if}
   {/snippet}
 
   <!-- Recents section (reused: standalone 2-col, or as one grid cell) -->
@@ -589,6 +615,15 @@
     transition: transform 0.12s;
   }
   .chevron.open { transform: rotate(90deg); }
+
+  .show-more {
+    justify-content: center;
+  }
+  .show-more-label {
+    font-size: 11px;
+    color: #0891B2;
+  }
+  :global(html.dark) .show-more-label { color: #22D3EE; }
 
   .item-info {
     flex: 1;

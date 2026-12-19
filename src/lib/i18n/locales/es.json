@@ -132,7 +132,8 @@
     "zoomIn": "Acercar",
     "footerBrowse": "examinar",
     "footerPaste": "pegar",
-    "footerNewTab": "nueva pestaña"
+    "footerNewTab": "nueva pestaña",
+    "showMore": "Mostrar más"
   },
   "openDialog": {
     "title": "Abrir",
