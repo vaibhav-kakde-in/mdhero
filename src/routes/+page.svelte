@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
+  import { isInClosedDetails } from "$lib/utils/details";
   import { printPage } from "$lib/tauri/print";
   import { document as docStore } from "$lib/stores/document";
   import { tabStore, HOME_TAB_ID, type Tab } from "$lib/stores/tabs";
@@ -1005,7 +1006,8 @@
   }
 
   function jumpToHeading(direction: "prev" | "next") {
-    const headings = document.querySelectorAll("article h1[id], article h2[id], article h3[id], article h4[id], article h5[id], article h6[id]");
+    const headings = [...document.querySelectorAll("article h1[id], article h2[id], article h3[id], article h4[id], article h5[id], article h6[id]")]
+      .filter((h) => !isInClosedDetails(h));
     if (headings.length === 0) return;
     const offset = chromeTop() + 5;
     const scrollY = window.scrollY + offset;

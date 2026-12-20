@@ -7,6 +7,7 @@ import footnote from "markdown-it-footnote";
 import katex from "katex";
 import hljs from "highlight.js/lib/core";
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { addDetails } from "./details";
 
 // Register common languages
 import javascript from "highlight.js/lib/languages/javascript";
@@ -185,6 +186,7 @@ const DIR_AUTO_BLOCKS = new Set([
   "heading_open",
   "blockquote_open",
   "list_item_open",
+  "summary_open",
   "td_open",
   "th_open",
 ]);
@@ -309,6 +311,7 @@ function buildRenderer(): MarkdownIt {
 
   instance.use(taskLists, { enabled: false, label: true });
   addFootnotes(instance);
+  addDetails(instance);
   instance.use(anchor, { permalink: false, slugify: slugifyHeading });
   addSourceLinePlugin(instance);
   addDirPlugin(instance);
