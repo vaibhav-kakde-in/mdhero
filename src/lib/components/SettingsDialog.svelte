@@ -2,6 +2,7 @@
   import { X } from "@lucide/svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { settings } from "$lib/stores/settings";
+  import { themeMode, type ThemeMode } from "$lib/stores/theme";
   import { isMac, MOD } from "$lib/utils/platform";
   import { t, locale, setLocale, SUPPORTED_LOCALES, type Locale } from "$lib/i18n";
   import AILookupSettings from "./AILookupSettings.svelte";
@@ -54,6 +55,22 @@
       <div class="dialog-body">
         <section class="settings-section">
           <h3 class="section-title">{$t('settings.behavior')}</h3>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <span class="setting-label">{$t('settings.theme')}</span>
+              <span class="setting-hint">{$t('settings.themeHint')}</span>
+            </div>
+            <select
+              class="setting-select"
+              value={$themeMode}
+              onchange={(e) => themeMode.set(e.currentTarget.value as ThemeMode)}
+            >
+              <option value="system">{$t('settings.themeSystem')}</option>
+              <option value="light">{$t('settings.themeLight')}</option>
+              <option value="dark">{$t('settings.themeDark')}</option>
+            </select>
+          </label>
 
           <label class="setting-row">
             <div class="setting-text">

@@ -126,7 +126,7 @@
   .rc-panel {
     position: fixed;
     right: 12px;
-    top: 44px;
+    top: var(--toolbar-h, 44px);
     width: 240px;
     background: white;
     border: 1px solid #e5e5ea;
