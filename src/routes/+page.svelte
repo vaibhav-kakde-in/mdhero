@@ -730,6 +730,15 @@
     // Else: home tab is active with file tabs in background — do nothing.
   }
 
+  // Blank areas have no contextmenu handler of their own, so right-clicking
+  // them would open the webview's default browser menu. Editable fields keep
+  // it for Cut / Copy / Paste; the article and tab bar open their own menus.
+  function suppressBlankContextMenu(e: MouseEvent) {
+    const target = e.target instanceof Element ? e.target : null;
+    if (target?.closest("textarea, input, [contenteditable]:not([contenteditable='false'])")) return;
+    e.preventDefault();
+  }
+
   onMount(() => {
     // Before the first render: restored tabs and launch files must come up
     // with the user's line-break setting, not be rendered twice (#161).
@@ -876,6 +885,7 @@
     window.addEventListener("blur", stopScroll);
     window.addEventListener("scroll", handleScrollForProgress, { passive: true });
     window.addEventListener("beforeunload", saveProgressNow);
+    window.addEventListener("contextmenu", suppressBlankContextMenu);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     // One file-changed listener for the session (#97); which files are watched
@@ -924,6 +934,7 @@
       stopScroll();
       window.removeEventListener("scroll", handleScrollForProgress);
       window.removeEventListener("beforeunload", saveProgressNow);
+      window.removeEventListener("contextmenu", suppressBlankContextMenu);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   });
