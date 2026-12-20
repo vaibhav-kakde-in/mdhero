@@ -447,9 +447,11 @@
   .uniform-card { height: 300px; }
 
   /* 2 columns when no folders are pinned; row-flow so it scrolls vertically */
+  /* minmax(0, …): a plain 1fr grows to fit the longest path, which pushes the
+     times out of view or makes the whole page scroll sideways */
   .recents-grid.two-col {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .recents-grid.two-col .item:nth-child(even) {
     border-left: 1px solid #f2f2f7;
@@ -458,7 +460,7 @@
     border-left-color: #2c2c2e;
   }
   @media (max-width: 720px) {
-    .recents-grid.two-col { grid-template-columns: 1fr; }
+    .recents-grid.two-col { grid-template-columns: minmax(0, 1fr); }
     .recents-grid.two-col .item:nth-child(even) { border-left: none; }
   }
 
@@ -550,7 +552,7 @@
     gap: 16px;
   }
   @media (max-width: 720px) {
-    .panels-grid { grid-template-columns: 1fr; }
+    .panels-grid { grid-template-columns: minmax(0, 1fr); }
   }
 
   /* Footer */
