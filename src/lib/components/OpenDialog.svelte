@@ -143,23 +143,15 @@
       if (selected && typeof selected === "string") {
         pinnedFolders.add(selected);
         expandedDialogFolders = new Set(expandedDialogFolders).add(selected);
+        void loadFolderFiles();
       }
     } catch {}
   }
 
 
-  $effect(() => {
-    if (visible && activeTab === "plans") {
-      loadPlans();
-    }
-  });
-
-  $effect(() => {
-    if (visible && activeTab === "folders") {
-      loadFolderFiles();
-    }
-  });
-
+  // The lists are read here when the dialog opens, and by a click on their own
+  // tab. An effect on `activeTab` would read them a second time.
+  //
   // Each time the dialog opens, and only then: reading the pinned folders here
   // without `untrack` ran this again when one was pinned, which switched back
   // to the Recent tab.
