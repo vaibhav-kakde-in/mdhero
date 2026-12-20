@@ -9,6 +9,7 @@
     MIN_TOC_WIDTH,
   } from "$lib/stores/settings";
   import { chromeTop, sideTabsWidth } from "$lib/utils/layout";
+  import { revealInDetails } from "$lib/utils/details";
   import PanelResizer from "./PanelResizer.svelte";
   import { t } from "$lib/i18n";
 
@@ -22,6 +23,7 @@
     setActiveHeading(id);
     const el = document.getElementById(id);
     if (el) {
+      revealInDetails(el);
       const offset = chromeTop() - 5;
       const y = el.getBoundingClientRect().top + window.scrollY - offset;
       window.scrollTo({ top: y, behavior: "smooth" });
