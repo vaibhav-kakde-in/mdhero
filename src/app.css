@@ -32,6 +32,19 @@ article.md-content [id] {
   scroll-margin-top: 0;
 }
 
+/* A text direction chosen in the Aa panel (#220). Every text block already
+   carries dir="auto" (renderer/pipeline.ts) and picks its direction from its
+   first letters, which reads a Persian note that starts with an English word
+   as left-to-right. The choice overrides those blocks only: code blocks have
+   no dir="auto" and stay left-to-right. Here, not in MarkdownRenderer's
+   <style>, so Quick Look, which has no such setting, is unchanged. */
+article.md-content.dir-rtl [dir="auto"] {
+  direction: rtl;
+}
+article.md-content.dir-ltr [dir="auto"] {
+  direction: ltr;
+}
+
 :root {
   --md-max-width: 720px;
   --md-font-size: 17px;
