@@ -1,5 +1,7 @@
 import { writable } from "svelte/store";
 
+export type DiskMode = "auto" | "hdd" | "ssd";
+
 export interface ReaderSettings {
   fontSize: number;
   lineHeight: number;
@@ -41,6 +43,7 @@ export interface ReaderSettings {
   tabsPosition: "top" | "side";
   /** Width of the side tabs panel in px. */
   tabsWidth: number;
+  diskMode: DiskMode;
 }
 
 const STORAGE_KEY = "mdhero-settings";
@@ -129,6 +132,7 @@ function loadSettings(): ReaderSettings {
     autoCheckUpdates: true,
     tabsPosition: "top",
     tabsWidth: DEFAULT_TABS_WIDTH,
+    diskMode: "auto",
   };
 
   if (typeof localStorage === "undefined") return defaults;
@@ -159,6 +163,7 @@ function loadSettings(): ReaderSettings {
         autoCheckUpdates: storedBoolean(parsed.autoCheckUpdates, defaults.autoCheckUpdates),
         tabsPosition: parsed.tabsPosition === "side" ? "side" : "top",
         tabsWidth: clampTabsWidth(parsed.tabsWidth),
+        diskMode: parsed.diskMode === "hdd" || parsed.diskMode === "ssd" ? parsed.diskMode : "auto",
       };
     }
   } catch {}

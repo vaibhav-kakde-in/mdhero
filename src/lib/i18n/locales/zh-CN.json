@@ -220,6 +220,15 @@
     "closeTitle": "关闭 (Esc)"
   },
   "settings": {
+    "performance": "性能",
+    "diskMode": "存储模式",
+    "diskAuto": "自动",
+    "diskHdd": "HDD · 顺序",
+    "diskSsd": "SSD · 并行",
+    "diskModeTooltip": "在自动模式下，应用会根据每个存储设备调整处理方式。\nHDD 的顺序读取可减少不必要的磁头移动。\n在 SSD 和 NVMe 上，同时进行多个请求可能加快处理速度。\n如果存储设备响应变慢，应用会降低负载。",
+    "scanProgress": "正在扫描文件夹：{completed} / {discovered}",
+    "scanCancelled": "扫描已取消",
+    "scanRefresh": "刷新",
     "title": "设置",
     "behavior": "行为",
     "theme": "主题",
