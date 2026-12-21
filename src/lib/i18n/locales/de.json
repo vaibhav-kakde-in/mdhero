@@ -134,7 +134,8 @@
     "zoomIn": "Vergrößern",
     "footerBrowse": "durchsuchen",
     "footerPaste": "einfügen",
-    "footerNewTab": "neuer Tab"
+    "footerNewTab": "neuer Tab",
+    "showMore": "Mehr anzeigen"
   },
   "openDialog": {
     "title": "Öffnen",

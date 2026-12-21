@@ -133,7 +133,8 @@
     "zoomIn": "放大",
     "footerBrowse": "浏览",
     "footerPaste": "粘贴",
-    "footerNewTab": "新建标签页"
+    "footerNewTab": "新建标签页",
+    "showMore": "显示更多"
   },
   "openDialog": {
     "title": "打开",
