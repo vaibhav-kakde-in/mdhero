@@ -221,6 +221,15 @@
     "closeTitle": "Close (Esc)"
   },
   "settings": {
+    "performance": "Performance",
+    "diskMode": "Storage mode",
+    "diskAuto": "Auto",
+    "diskHdd": "HDD · Sequential",
+    "diskSsd": "SSD · Parallel",
+    "diskModeTooltip": "In Auto mode, the app adapts processing to each storage device.\nSequential reads on HDDs reduce unnecessary head movement.\nOn SSDs and NVMe drives, several simultaneous requests can speed up work.\nIf the storage device responds more slowly, the app reduces the load.",
+    "scanProgress": "Scanning folders: {completed} / {discovered}",
+    "scanCancelled": "Scan cancelled",
+    "scanRefresh": "Refresh",
     "title": "Settings",
     "behavior": "Behavior",
     "theme": "Theme",

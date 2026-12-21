@@ -50,3 +50,17 @@ describe.each(BOOLEANS)("the stored %s setting", (key, fallback) => {
     }
   });
 });
+
+describe("storage mode", () => {
+  it("restores older settings and invalid values as auto", async () => {
+    for (const value of [null, "invalid", 4, {}, undefined]) {
+      expect((await loadSettingsWith(JSON.stringify({ diskMode: value }))).diskMode).toBe("auto");
+    }
+  });
+
+  it("restores all three saved choices", async () => {
+    for (const mode of ["auto", "hdd", "ssd"]) {
+      expect((await loadSettingsWith(JSON.stringify({ diskMode: mode }))).diskMode).toBe(mode);
+    }
+  });
+});

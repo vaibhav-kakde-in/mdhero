@@ -5,7 +5,8 @@
   import { openFileDialog, openFile, newDocument } from "../tauri/files";
   import { recentFiles, clearRecentFiles } from "../stores/recents";
   import { pinnedFolders } from "../stores/pinned";
-  import { scanPinnedFolders, onWindowFocus, type MdFile } from "../tauri/pinned-files";
+  import { pinnedScan, onWindowFocus } from "../tauri/pinned-files";
+  import FolderScanStatus from "./FolderScanStatus.svelte";
   import { settings, stepFontSize, DEFAULT_FONT_SIZE } from "../stores/settings";
   import UpdateBanner from "./UpdateBanner.svelte";
   import { basename, shortenHomePath } from "$lib/utils/path";
@@ -21,7 +22,7 @@
   }
 
   let plans = $state<PlanFile[]>([]);
-  let folderFiles = $state<Record<string, MdFile[]>>({});
+  let folderFiles = $derived($pinnedScan.files);
   let plansHidden = $state(localStorage.getItem("mdhero_plans_hidden") === "true");
 
   function hidePlans() {
@@ -41,22 +42,11 @@
   // Pinned folders are read fresh on mount, when the pinned list changes, and
   // when the window regains focus, so files added by another program show
   // without a restart (#228). The old list stays on screen until the new one
-  // is in. Scans can finish out of order, so a result is only shown if its
-  // scan started after the one on screen.
-  let scansStarted = 0;
-  let scanShown = 0;
-  async function refreshFolders(folders: readonly string[]) {
-    const scan = ++scansStarted;
-    const files = await scanPinnedFolders(folders);
-    if (scan > scanShown) {
-      scanShown = scan;
-      folderFiles = files;
-    }
-  }
+  // is in.
   $effect(() => {
-    void refreshFolders($pinnedFolders);
+    void pinnedScan.refresh($pinnedFolders);
   });
-  $effect(() => onWindowFocus(() => void refreshFolders($pinnedFolders)));
+  $effect(() => onWindowFocus(() => void pinnedScan.refresh($pinnedFolders)));
 
   async function addPinnedFolder() {
     try {
@@ -70,8 +60,6 @@
   function removePinnedFolder(e: MouseEvent, path: string) {
     e.stopPropagation();
     pinnedFolders.remove(path);
-    const { [path]: _, ...rest } = folderFiles;
-    folderFiles = rest;
   }
 
 
@@ -163,6 +151,7 @@
 
   <!-- Uniform card grid: recents (single-col) + plans + folders, all equal cells -->
   {#if (plans.length > 0 && !plansHidden) || $pinnedFolders.length > 0}
+    <FolderScanStatus />
     <div class="panels-grid">
       {#if $recentFiles.length > 0 && $pinnedFolders.length > 0}
         {@render recentsSection(false)}
@@ -201,7 +190,7 @@
           </div>
           <div class="card card-scroll uniform-card">
             {#if !folderFiles[folder]}
-              <div class="card-empty">{$t('common.loading')}</div>
+              <div class="card-empty">{$t($pinnedScan.cancelled ? 'settings.scanCancelled' : 'common.loading')}</div>
             {:else if folderFiles[folder].length === 0}
               <div class="card-empty">{$t('empty.noMarkdown')}</div>
             {:else}

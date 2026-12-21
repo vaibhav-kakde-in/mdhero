@@ -39,18 +39,21 @@ fn has_allowed_extension(p: &Path) -> bool {
 }
 
 #[tauri::command]
-pub fn read_markdown_file(path: String) -> Result<String, String> {
+pub async fn read_markdown_file(path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || read_markdown_file_sync(path))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn read_markdown_file_sync(path: String) -> Result<String, String> {
     let p = Path::new(&path);
 
     if !has_allowed_extension(p) {
         return Err(format!("Refusing to read a non-text file: {}", path));
     }
 
-    if !p.exists() {
-        return Err(format!("File not found: {}", path));
-    }
-
-    if !p.is_file() {
+    let metadata = fs::metadata(p).map_err(|_| format!("File not found: {}", path))?;
+    if !metadata.is_file() {
         return Err(format!("Not a file: {}", path));
     }
 
@@ -324,116 +327,24 @@ pub struct PlanFile {
     pub modified: u64,
 }
 
-// `async` runs the scan off the main thread, so a big or slow folder can't
-// freeze the window while it is read.
-#[tauri::command(async)]
-pub fn list_folder_md_files(folder: String, max_depth: Option<u32>) -> Result<Vec<MdFile>, String> {
-    let root = Path::new(&folder);
-    if !root.exists() || !root.is_dir() {
-        return Ok(Vec::new());
-    }
-
-    let depth_limit = max_depth.unwrap_or(3);
-    let mut files: Vec<MdFile> = Vec::new();
-    collect_md_files(root, root, depth_limit, 0, &mut files);
-
-    // Sort by most recent first
-    files.sort_by(|a, b| b.modified.cmp(&a.modified));
-
-    // Cap at 50 files to keep UI fast
-    files.truncate(50);
-
-    Ok(files)
-}
-
-fn collect_md_files(
-    root: &Path,
-    dir: &Path,
-    max_depth: u32,
-    current_depth: u32,
-    files: &mut Vec<MdFile>,
-) {
-    if current_depth > max_depth {
-        return;
-    }
-
-    let entries = match fs::read_dir(dir) {
-        Ok(e) => e,
-        Err(_) => return,
-    };
-
-    for entry in entries.flatten() {
-        let path = entry.path();
-
-        // Skip hidden directories/files
-        if let Some(name) = path.file_name() {
-            if name.to_string_lossy().starts_with('.') {
-                continue;
-            }
-        }
-
-        // Take the type from the listing: asking again is a round trip per
-        // entry on a slow share. A symlink is still resolved, so linked
-        // folders and files are followed.
-        let (is_dir, is_file) = match entry.file_type() {
-            Ok(t) if t.is_symlink() => (path.is_dir(), path.is_file()),
-            Ok(t) => (t.is_dir(), t.is_file()),
-            Err(_) => continue,
-        };
-
-        // Skip common non-content directories
-        if is_dir {
-            if let Some(name) = path.file_name() {
-                let n = name.to_string_lossy();
-                if matches!(
-                    n.as_ref(),
-                    "node_modules"
-                        | "target"
-                        | "dist"
-                        | "build"
-                        | ".git"
-                        | "__pycache__"
-                        | "vendor"
-                ) {
-                    continue;
-                }
-            }
-            collect_md_files(root, &path, max_depth, current_depth + 1, files);
-            continue;
-        }
-
-        if is_file {
-            if let Some(ext) = path.extension() {
-                if ext == "md" || ext == "markdown" || ext == "mdown" || ext == "mkd" {
-                    let name = path
-                        .file_name()
-                        .map(|n| n.to_string_lossy().to_string())
-                        .unwrap_or_default();
-
-                    // Relative path from the root folder
-                    let rel_path = path
-                        .strip_prefix(root)
-                        .map(|p| p.to_string_lossy().to_string())
-                        .unwrap_or_default();
-
-                    let modified = entry
-                        .metadata()
-                        .ok()
-                        .and_then(|m| m.modified().ok())
-                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                        .map(|d| d.as_millis() as u64)
-                        .unwrap_or(0);
-
-                    files.push(MdFile {
-                        name,
-                        path: path.to_string_lossy().to_string(),
-                        rel_path,
-                        modified,
-                    });
-                }
-            }
-        }
-    }
+#[tauri::command]
+pub async fn list_folder_md_files(
+    folder: String,
+    max_depth: Option<u32>,
+) -> Result<Vec<MdFile>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let result = crate::folder_scan::scan(
+            &[folder],
+            max_depth.unwrap_or(3),
+            crate::disk::Mode::Hdd,
+            &cancel,
+            |_, _| {},
+        );
+        result.groups.into_iter().next().unwrap_or_default()
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[derive(serde::Serialize)]
@@ -582,7 +493,7 @@ pub fn show_ai_context_menu(
 #[cfg(test)]
 mod fs_scope_tests {
     use super::test_support::scratch;
-    use super::{has_allowed_extension, read_markdown_file, write_markdown_file};
+    use super::{has_allowed_extension, read_markdown_file_sync, write_markdown_file};
     use std::fs;
     use std::path::Path;
 
@@ -612,7 +523,7 @@ mod fs_scope_tests {
     fn read_and_write_reject_a_non_text_path_before_touching_disk() {
         // The path does not exist; the extension guard must fire first, so the
         // error is the refusal, never a "file not found".
-        let err = read_markdown_file("/home/u/.ssh/id_rsa".into()).unwrap_err();
+        let err = read_markdown_file_sync("/home/u/.ssh/id_rsa".into()).unwrap_err();
         assert!(err.contains("Refusing to read"), "got: {err}");
         let err = write_markdown_file("/root/.ssh/authorized_keys".into(), "x".into()).unwrap_err();
         assert!(err.contains("Refusing to write"), "got: {err}");
@@ -629,7 +540,7 @@ mod fs_scope_tests {
         let file = dir.join("bom.md");
         fs::write(&file, b"\xEF\xBB\xBF# Head\n").unwrap();
 
-        let got = read_markdown_file(file.to_string_lossy().into_owned()).unwrap();
+        let got = read_markdown_file_sync(file.to_string_lossy().into_owned()).unwrap();
         assert_eq!(got, "\u{FEFF}# Head\n");
 
         fs::remove_dir_all(&dir).ok();
@@ -645,7 +556,7 @@ mod fs_scope_tests {
         // UTF-16 LE BOM followed by "# Hi"
         fs::write(&file, b"\xFF\xFE\x23\x00\x20\x00\x48\x00\x69\x00").unwrap();
 
-        let err = read_markdown_file(file.to_string_lossy().into_owned()).unwrap_err();
+        let err = read_markdown_file_sync(file.to_string_lossy().into_owned()).unwrap_err();
         assert!(err.contains("not UTF-8 encoded"), "got: {err}");
         assert!(err.contains("Re-save it as UTF-8"), "got: {err}");
         assert!(!err.contains("stream did not contain"), "raw io error leaked: {err}");
@@ -676,7 +587,7 @@ mod tests {
 }
 
 #[cfg(test)]
-mod test_support {
+pub(crate) mod test_support {
     use std::fs;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -922,11 +833,12 @@ mod pinned_folder_scan_tests {
 
     /// What a scan of `dir` lists: sorted relative paths, `/`-separated.
     fn scan(dir: &Path, max_depth: Option<u32>) -> Vec<String> {
-        let mut found: Vec<String> = list_folder_md_files(dir.to_string_lossy().into_owned(), max_depth)
-            .unwrap()
-            .into_iter()
-            .map(|f| f.rel_path.replace('\\', "/"))
-            .collect();
+        let mut found: Vec<String> =
+            tauri::async_runtime::block_on(list_folder_md_files(dir.to_string_lossy().into_owned(), max_depth))
+                .unwrap()
+                .into_iter()
+                .map(|f| f.rel_path.replace('\\', "/"))
+                .collect();
         found.sort();
         found
     }
@@ -988,7 +900,8 @@ mod pinned_folder_scan_tests {
             file.set_modified(an_hour_ago + Duration::from_secs(i)).unwrap();
         }
 
-        let files = list_folder_md_files(dir.to_string_lossy().into_owned(), None).unwrap();
+        let files = tauri::async_runtime::block_on(list_folder_md_files(dir.to_string_lossy().into_owned(), None))
+            .unwrap();
 
         let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
         let newest_fifty: Vec<String> = (10..60).rev().map(|i| format!("{i:02}.md")).collect();

@@ -221,6 +221,15 @@
     "closeTitle": "Schließen (Esc)"
   },
   "settings": {
+    "performance": "Leistung",
+    "diskMode": "Speichermodus",
+    "diskAuto": "Automatisch",
+    "diskHdd": "HDD · Sequenziell",
+    "diskSsd": "SSD · Parallel",
+    "diskModeTooltip": "Im Automatikmodus passt die App die Verarbeitung an jedes Laufwerk an.\nSequenzielles Lesen verringert unnötige Kopfbewegungen bei HDDs.\nBei SSDs und NVMe-Laufwerken können mehrere gleichzeitige Anfragen die Arbeit beschleunigen.\nReagiert das Laufwerk langsamer, reduziert die App die Belastung.",
+    "scanProgress": "Ordner werden durchsucht: {completed} / {discovered}",
+    "scanCancelled": "Suche abgebrochen",
+    "scanRefresh": "Aktualisieren",
     "title": "Einstellungen",
     "behavior": "Verhalten",
     "theme": "Design",

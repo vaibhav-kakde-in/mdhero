@@ -7,7 +7,8 @@
   import { openFile, openFileDialog } from "$lib/tauri/files";
   import { recentFiles, removeRecentFile } from "$lib/stores/recents";
   import { pinnedFolders } from "$lib/stores/pinned";
-  import { scanPinnedFolders, onWindowFocus, type MdFile } from "$lib/tauri/pinned-files";
+  import { pinnedScan, onWindowFocus } from "$lib/tauri/pinned-files";
+  import FolderScanStatus from "./FolderScanStatus.svelte";
   import { isUrl, toRawUrl, urlToFileName } from "$lib/utils/url";
   import { renderFull } from "$lib/renderer/pipeline";
   import { tabStore } from "$lib/stores/tabs";
@@ -31,7 +32,7 @@
   let plans = $state<PlanFile[]>([]);
   let plansLoading = $state(false);
   let activeTab = $state<"recent" | "plans" | "folders">("recent");
-  let folderFiles = $state<Record<string, MdFile[]>>({});
+  let folderFiles = $derived($pinnedScan.files);
   let expandedDialogFolders = $state<Set<string>>(new Set());
 
   function toggleDialogFolder(path: string) {
@@ -115,19 +116,8 @@
   }
 
   // Read every pinned folder fresh each time: the dialog stays mounted, so a
-  // list read once used to be kept until a restart (#228). Scans can finish
-  // out of order, so a result is only shown if its scan started after the
-  // one on screen.
-  let scansStarted = 0;
-  let scanShown = 0;
-  async function loadFolderFiles() {
-    const scan = ++scansStarted;
-    const files = await scanPinnedFolders($pinnedFolders);
-    if (scan > scanShown) {
-      scanShown = scan;
-      folderFiles = files;
-    }
-  }
+  // list read once used to be kept until a restart (#228).
+  function loadFolderFiles() { void pinnedScan.refresh($pinnedFolders); }
 
   // Coming back to MDHero with the dialog open picks up files added meanwhile.
   $effect(() => onWindowFocus(() => { if (visible) void loadFolderFiles(); }));
@@ -261,6 +251,7 @@
             {/each}
           {/if}
         {:else if activeTab === "folders"}
+          <FolderScanStatus />
           {#if $pinnedFolders.length === 0}
             <div class="empty-list">
               <p>{$t('openDialog.noPinned')}</p>
@@ -300,7 +291,7 @@
                       </button>
                     {/each}
                   {:else}
-                    <div class="folder-loading-inline">{$t('common.loading')}</div>
+                    <div class="folder-loading-inline">{$t($pinnedScan.cancelled ? 'settings.scanCancelled' : 'common.loading')}</div>
                   {/if}
                 {/if}
               </div>

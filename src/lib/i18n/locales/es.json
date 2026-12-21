@@ -221,6 +221,15 @@
     "closeTitle": "Cerrar (Esc)"
   },
   "settings": {
+    "performance": "Rendimiento",
+    "diskMode": "Modo de almacenamiento",
+    "diskAuto": "Automático",
+    "diskHdd": "HDD · Secuencial",
+    "diskSsd": "SSD · Paralelo",
+    "diskModeTooltip": "En el modo automático, la aplicación adapta el procesamiento a cada unidad.\nLa lectura secuencial en HDD reduce los movimientos innecesarios de los cabezales.\nEn SSD y NVMe, varias solicitudes simultáneas pueden acelerar el trabajo.\nSi la unidad responde más lentamente, la aplicación reduce la carga.",
+    "scanProgress": "Explorando carpetas: {completed} / {discovered}",
+    "scanCancelled": "Exploración cancelada",
+    "scanRefresh": "Actualizar",
     "title": "Configuración",
     "behavior": "Comportamiento",
     "theme": "Tema",

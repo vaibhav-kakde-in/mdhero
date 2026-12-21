@@ -2,7 +2,7 @@
   import { closeOnEscape } from "$lib/utils/dialog-escape";
   import { X } from "@lucide/svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { settings } from "$lib/stores/settings";
+  import { settings, type DiskMode } from "$lib/stores/settings";
   import { themeMode, type ThemeMode } from "$lib/stores/theme";
   import { isMac, MOD } from "$lib/utils/platform";
   import { t, locale, setLocale, SUPPORTED_LOCALES, type Locale } from "$lib/i18n";
@@ -189,6 +189,24 @@
               onchange={(e) => settings.update((s) => ({ ...s, autoCheckUpdates: e.currentTarget.checked }))}
               class="setting-switch"
             />
+          </label>
+        </section>
+
+        <section class="settings-section">
+          <h3 class="section-title">{$t('settings.performance')}</h3>
+          <label class="setting-row" title={$t('settings.diskModeTooltip')}>
+            <div class="setting-text">
+              <span class="setting-label">{$t('settings.diskMode')}</span>
+            </div>
+            <select
+              class="setting-select"
+              value={$settings.diskMode}
+              onchange={(e) => settings.update((s) => ({ ...s, diskMode: e.currentTarget.value as DiskMode }))}
+            >
+              <option value="auto">{$t('settings.diskAuto')}</option>
+              <option value="hdd">{$t('settings.diskHdd')}</option>
+              <option value="ssd">{$t('settings.diskSsd')}</option>
+            </select>
           </label>
         </section>
 
