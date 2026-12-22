@@ -59,7 +59,9 @@
     "pdfTitle": "Exporter en PDF",
     "settings": "Paramètres ({mod}+,)",
     "settingsAria": "Paramètres",
-    "theme": "Changer de thème"
+    "more": "Plus",
+    "copyAsRichText": "Copier en texte enrichi",
+    "copyAsMarkdown": "Copier en Markdown"
   },
   "statusbar": {
     "words": {
@@ -132,7 +134,8 @@
     "zoomIn": "Zoom avant",
     "footerBrowse": "parcourir",
     "footerPaste": "coller",
-    "footerNewTab": "nouvel onglet"
+    "footerNewTab": "nouvel onglet",
+    "showMore": "Afficher plus"
   },
   "openDialog": {
     "title": "Ouvrir",
@@ -195,6 +198,10 @@
     "fontSans": "Sans",
     "fontSerif": "Serif",
     "fontMono": "Mono",
+    "textDirection": "Sens du texte",
+    "dirAuto": "Auto",
+    "dirRtl": "RTL",
+    "dirLtr": "LTR",
     "textSize": "Taille du texte",
     "lineSpacing": "Interligne",
     "longCodeLines": "Lignes de code longues",
@@ -217,6 +224,11 @@
   "settings": {
     "title": "Paramètres",
     "behavior": "Comportement",
+    "theme": "Thème",
+    "themeHint": "Suivre le système ou toujours utiliser le thème clair ou sombre.",
+    "themeSystem": "Système",
+    "themeLight": "Clair",
+    "themeDark": "Sombre",
     "closeOnEscape": "Fermer avec Échap",
     "closeOnEscapeHint": "Appuyez sur Échap pour fermer l'onglet actif. L'application se ferme après le dernier onglet.",
     "restoreTabs": "Restaurer les onglets au démarrage",

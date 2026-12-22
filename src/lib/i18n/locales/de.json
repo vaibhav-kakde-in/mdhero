@@ -59,7 +59,9 @@
     "pdfTitle": "Als PDF exportieren",
     "settings": "Einstellungen ({mod}+,)",
     "settingsAria": "Einstellungen",
-    "theme": "Design umschalten"
+    "more": "Mehr",
+    "copyAsRichText": "Als Rich Text kopieren",
+    "copyAsMarkdown": "Als Markdown kopieren"
   },
   "statusbar": {
     "words": {
@@ -132,7 +134,8 @@
     "zoomIn": "Vergrößern",
     "footerBrowse": "durchsuchen",
     "footerPaste": "einfügen",
-    "footerNewTab": "neuer Tab"
+    "footerNewTab": "neuer Tab",
+    "showMore": "Mehr anzeigen"
   },
   "openDialog": {
     "title": "Öffnen",
@@ -195,6 +198,10 @@
     "fontSans": "Sans",
     "fontSerif": "Serif",
     "fontMono": "Mono",
+    "textDirection": "Textrichtung",
+    "dirAuto": "Auto",
+    "dirRtl": "RTL",
+    "dirLtr": "LTR",
     "textSize": "Textgröße",
     "lineSpacing": "Zeilenabstand",
     "longCodeLines": "Lange Codezeilen",
@@ -217,6 +224,11 @@
   "settings": {
     "title": "Einstellungen",
     "behavior": "Verhalten",
+    "theme": "Design",
+    "themeHint": "Dem System folgen oder immer Hell bzw. Dunkel verwenden.",
+    "themeSystem": "System",
+    "themeLight": "Hell",
+    "themeDark": "Dunkel",
     "closeOnEscape": "Mit Esc schließen",
     "closeOnEscapeHint": "Drücken Sie Esc, um den aktuellen Tab zu schließen. Die App beendet sich nach dem letzten Tab.",
     "restoreTabs": "Tabs beim Start wiederherstellen",

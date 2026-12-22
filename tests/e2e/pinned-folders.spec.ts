@@ -72,3 +72,46 @@ test("a file removed from the folder disappears too", async ({ page }) => {
   await expect(home).not.toContainText("added-by-agent.md");
   await expect(home).toContainText("old.md");
 });
+
+test("pinning a folder in the Open dialog stays on the Folders tab and shows its files", async ({ page }) => {
+  await launch(page, { files: { [OLD]: "# Old\n" } });
+  // Answer the folder picker.
+  await page.evaluate((folder) => {
+    const tauri = (window as any).__TAURI_INTERNALS__;
+    const real = tauri.invoke;
+    tauri.invoke = (cmd: string, args: any) => (cmd === "plugin:dialog|open" ? Promise.resolve(folder) : real(cmd, args));
+  }, FOLDER);
+  await page.waitForFunction(() => typeof (window as any).__mdhero_open_file === "function");
+  await page.evaluate(() => (window as any).__mdhero_open_file());
+  await page.locator("button.dialog-tab", { hasText: "Folders" }).click();
+  await page.locator("button.add-folder-btn").click();
+
+  const listing = page.locator(".folder-section", { hasText: "notes" });
+  await expect(listing).toContainText("old.md");
+  await expect(page.locator("button.dialog-tab.active")).toContainText("Folders");
+
+  // Opening the dialog again starts on Recent, as before.
+  await page.locator(".dialog-close").click();
+  await page.evaluate(() => (window as any).__mdhero_open_file());
+  await expect(page.locator("button.dialog-tab.active")).toContainText("Recent");
+});
+
+// Pinning from the empty list removes the button that was clicked, so the focus
+// falls to the page, and Escape went there instead of to the dialog.
+test("Escape closes the Open dialog when nothing in it has the focus, and keeps the tab", async ({ page }) => {
+  await launch(page, { files: { [OLD]: "# Old\n" }, openAtLaunch: [OLD] });
+  const dialog = page.locator(".dialog-backdrop");
+  const openDialog = () => page.evaluate(() => (window as any).__mdhero_open_file());
+
+  await openDialog();
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  await openDialog();
+  await page.locator(".url-input-sm").focus();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".tab-label", { hasText: "old.md" })).toHaveCount(1);
+});

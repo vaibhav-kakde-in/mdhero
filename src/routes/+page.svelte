@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
+  import { isInClosedDetails } from "$lib/utils/details";
+  import { printPage } from "$lib/tauri/print";
   import { document as docStore } from "$lib/stores/document";
   import { tabStore, HOME_TAB_ID, type Tab } from "$lib/stores/tabs";
   import { initRenderer, renderFull, resolveLocalPath, isMarpDoc, setHardLineBreaks } from "$lib/renderer/pipeline";
@@ -62,7 +64,13 @@
   import { getCurrentSourceLine, scrollToSourceLine, type ViewMode } from "$lib/utils/scroll-sync";
   import { gutterHtml, gutterWidth, lineCount } from "$lib/utils/line-gutter";
   import { createWheelZoom } from "$lib/utils/wheel-zoom";
-  import { chromeTop, sideTabsWidth, SIDE_TABS_CHROME, TOP_TABS_CHROME } from "$lib/utils/layout";
+  import {
+    chromeTop,
+    chromeHeight,
+    sideTabsWidth,
+    TOOLBAR_HEIGHT,
+  } from "$lib/utils/layout";
+  import { toolbarHeight } from "$lib/stores/toolbar";
   import { saveProgress, getProgress } from "$lib/stores/readingProgress";
 
   let rendererReady = $state(false);
@@ -226,7 +234,13 @@
     const width = zenMode ? 0 : sideTabsWidth($settings);
     const root = document.documentElement;
     root.style.setProperty("--tabs-w", `${width}px`);
-    const chrome = width > 0 ? SIDE_TABS_CHROME : TOP_TABS_CHROME;
+    // The toolbar measures itself because it wraps to two rows on narrow
+    // windows. Zen mode unmounts it: nothing sits above the document, so
+    // panels anchored to the toolbar (search) start at the top. The chrome
+    // fallback keeps the editor's own offsets unchanged there.
+    const toolbar = zenMode ? 0 : $toolbarHeight;
+    const chrome = chromeHeight(zenMode ? TOOLBAR_HEIGHT : toolbar, width > 0);
+    root.style.setProperty("--toolbar-h", `${toolbar}px`);
     root.style.setProperty("--chrome-top", `${chrome}px`);
     // Where an in-page link (#heading) should land: below the chrome, or at
     // the very top in zen mode, which removes the toolbar and tab row
@@ -663,11 +677,9 @@
     if (!$docStore.renderedHtml || activeTab?.isEditing) return;
     printInFlight = true;
     try {
-      window.print();
+      printPage();
     } finally {
-      // window.print() is modal on every platform we ship, so by the time it
-      // returns the dialog has been dismissed; a short hold covers the
-      // menu+keydown pair arriving back to back.
+      // A short hold covers the menu+keydown pair arriving back to back.
       setTimeout(() => { printInFlight = false; }, 300);
     }
   }
@@ -994,7 +1006,8 @@
   }
 
   function jumpToHeading(direction: "prev" | "next") {
-    const headings = document.querySelectorAll("article h1[id], article h2[id], article h3[id], article h4[id], article h5[id], article h6[id]");
+    const headings = [...document.querySelectorAll("article h1[id], article h2[id], article h3[id], article h4[id], article h5[id], article h6[id]")]
+      .filter((h) => !isInClosedDetails(h));
     if (headings.length === 0) return;
     const offset = chromeTop() + 5;
     const scrollY = window.scrollY + offset;
@@ -1708,8 +1721,10 @@
     .raw-source {
       border: none !important;
     }
-    /* The ToC sidebar isn't printed, so neither is the room left for it. */
-    .content-main.toc-spaced {
+    /* The ToC sidebar and the side tabs aren't printed, so neither is the room
+       left for them. */
+    .content-main.toc-spaced,
+    .doc-area {
       padding-left: 0;
     }
   }

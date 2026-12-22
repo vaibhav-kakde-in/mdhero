@@ -68,3 +68,14 @@ describe("the stored Split preview side (#233)", () => {
     }
   });
 });
+
+describe("the stored text direction (#220)", () => {
+  it("defaults to auto, restores rtl and ltr, and falls back to auto otherwise", async () => {
+    expect((await loadSettingsWith(null)).s.textDirection).toBe("auto");
+    expect((await loadSettingsWith(JSON.stringify({ textDirection: "rtl" }))).s.textDirection).toBe("rtl");
+    expect((await loadSettingsWith(JSON.stringify({ textDirection: "ltr" }))).s.textDirection).toBe("ltr");
+    for (const bad of ["RTL", "up", 1, null]) {
+      expect((await loadSettingsWith(JSON.stringify({ textDirection: bad }))).s.textDirection).toBe("auto");
+    }
+  });
+});
