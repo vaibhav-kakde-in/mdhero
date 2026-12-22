@@ -4,7 +4,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { document } from "../stores/document";
 import { tabStore } from "../stores/tabs";
-import { refreshLocalAssets, renderFull } from "../renderer/pipeline";
+import { recordLocalAssets, renderFull, type RenderResult } from "../renderer/pipeline";
 import { addRecentFile } from "../stores/recents";
 import { pinnedFolders } from "../stores/pinned";
 import { basename } from "../utils/path";
@@ -16,6 +16,17 @@ export async function readMarkdownFile(path: string): Promise<string> {
 
 export async function saveFile(path: string, content: string): Promise<void> {
   await invoke("write_markdown_file", { path, content });
+}
+
+/**
+ * Render a document just read from disk, showing its images as they are on disk
+ * now. Whitelists them with the asset protocol before the HTML hits the DOM, so
+ * images outside the static $HOME scope load (#31).
+ */
+async function renderFromDisk(content: string, baseDir: string, absolutePath: string): Promise<RenderResult> {
+  const result = renderFull(content, baseDir);
+  const imagesChanged = await allowAssets(result.assetPaths, absolutePath);
+  return imagesChanged ? renderFull(content, baseDir) : result;
 }
 
 export async function openFile(path: string): Promise<void> {
@@ -42,14 +53,7 @@ export async function openFile(path: string): Promise<void> {
 
   try {
     const content = await readMarkdownFile(absolutePath);
-    // Opening is how a user asks for what is on disk now, images included:
-    // reopening an open tab must not show an image edited since from cache.
-    refreshLocalAssets();
-    const result = renderFull(content, baseDir);
-
-    // Whitelist the document's local images with the asset protocol before the
-    // HTML hits the DOM, so images outside the static $HOME scope load (#31).
-    await allowAssets(result.assetPaths, absolutePath);
+    const result = await renderFromDisk(content, baseDir, absolutePath);
 
     const tabId = tabStore.addTab(absolutePath, fileName, content, result.html, result.frontmatter, result.wordCount);
     watchFile(absolutePath);
@@ -253,11 +257,8 @@ export async function reloadFile(path: string): Promise<void> {
     const absolutePath = await resolvePath(path);
     const content = await readMarkdownFile(absolutePath);
     const baseDir = getBaseDir(absolutePath);
-    refreshLocalAssets();
-    const result = renderFull(content, baseDir);
+    const result = await renderFromDisk(content, baseDir, absolutePath);
     const fileName = basename(absolutePath);
-
-    await allowAssets(result.assetPaths, absolutePath);
 
     tabStore.reloadFromDisk(absolutePath, content, result.html, result.frontmatter, result.wordCount);
 
@@ -341,11 +342,14 @@ export async function revealInFileManager(path: string): Promise<void> {
  * logged so a broken image is diagnosable. A failure here must not block text
  * rendering — a broken image is acceptable degradation, a blank document is
  * not — so errors are swallowed.
+ *
+ * It also reports when each image was modified. Resolves to true when one
+ * changed since the last call: a new render then points at its new version.
  */
-export async function allowAssets(paths: string[], documentPath: string): Promise<void> {
-  if (paths.length === 0) return;
+export async function allowAssets(paths: string[], documentPath: string): Promise<boolean> {
+  if (paths.length === 0) return false;
   try {
-    const rejected = await invoke<string[]>("allow_assets", {
+    const { rejected, modified } = await invoke<{ rejected: string[]; modified: Record<string, number> }>("allow_assets", {
       documentPath,
       pinnedFolders: get(pinnedFolders),
       paths,
@@ -356,5 +360,8 @@ export async function allowAssets(paths: string[], documentPath: string): Promis
         rejected
       );
     }
-  } catch {}
+    return recordLocalAssets(paths, modified);
+  } catch {
+    return false;
+  }
 }

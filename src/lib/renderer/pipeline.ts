@@ -421,28 +421,39 @@ export function renderFull(markdown: string, baseDir?: string): RenderResult {
 }
 
 /**
- * Version stamped on every local image URL. The asset protocol answers with no
+ * Versions stamped on local image URLs. The asset protocol answers with no
  * caching headers, so the webview keeps an image it has decoded and serves it
  * again for as long as the URL stays the same: an image edited on disk kept its
- * old picture through any number of reopens. Bumping the version when a
- * document is read from disk changes every URL, so the next render fetches the
- * files again. It starts from the clock so a restart never reuses an old URL.
+ * old picture through any number of reopens. An image gets a new version, and
+ * so a new URL, only when its file changed: the others keep theirs and are not
+ * fetched again. Versions start from the clock so a restart never reuses an old
+ * URL.
  */
-let assetVersion = Date.now();
+let latestVersion = Date.now();
+const firstVersion = latestVersion;
+const localAssets = new Map<string, { modified: number | null; version: number }>();
 
 /**
- * Make the next render fetch local images from disk again. Call it when a
- * document is (re)read from disk, not on every render: an editor keystroke
- * that changed the URLs would reload every image and make them flicker.
+ * Record when each local image was last modified (in ms, absent for a file that
+ * can't be served). Returns true when one changed since it was last recorded:
+ * HTML rendered before the call then holds an outdated URL for it.
  */
-export function refreshLocalAssets(): void {
-  assetVersion += 1;
+export function recordLocalAssets(paths: string[], modified: Record<string, number>): boolean {
+  let changed = false;
+  for (const path of new Set(paths)) {
+    const now = modified[path] ?? null;
+    const known = localAssets.get(path);
+    if (known?.modified === now) continue;
+    localAssets.set(path, { modified: now, version: known ? ++latestVersion : firstVersion });
+    if (known) changed = true;
+  }
+  return changed;
 }
 
-/** The asset protocol URL for a local file, stamped with the current version.
- *  Tauri resolves the file from the URL's path only, so the query is ignored. */
+/** The asset protocol URL for a local file, stamped with its version. Tauri
+ *  resolves the file from the URL's path only, so the query is ignored. */
 function localAssetUrl(imagePath: string): string {
-  return `${convertFileSrc(imagePath)}?v=${assetVersion}`;
+  return `${convertFileSrc(imagePath)}?v=${localAssets.get(imagePath)?.version ?? firstVersion}`;
 }
 
 function resolveRelativeImages(html: string, baseDir: string, collected: string[]): string {

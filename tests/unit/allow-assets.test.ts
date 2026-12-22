@@ -19,7 +19,7 @@ const { allowAssets } = await import("../../src/lib/tauri/files");
 describe("allowAssets", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    invoke.mockResolvedValue([]);
+    invoke.mockResolvedValue({ rejected: [], modified: {} });
   });
 
   it("sends the document path and the pinned folders alongside the image paths", async () => {
@@ -38,7 +38,7 @@ describe("allowAssets", () => {
   });
 
   it("warns with the paths the backend refused to serve", async () => {
-    invoke.mockResolvedValue(["/etc/passwd"]);
+    invoke.mockResolvedValue({ rejected: ["/etc/passwd"], modified: {} });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     await allowAssets(["/etc/passwd"], "/repo/docs/guide.md");
@@ -50,6 +50,6 @@ describe("allowAssets", () => {
 
   it("swallows a backend failure so the document still renders", async () => {
     invoke.mockRejectedValue(new Error("boom"));
-    await expect(allowAssets(["/x.png"], "/repo/x.md")).resolves.toBeUndefined();
+    await expect(allowAssets(["/x.png"], "/repo/x.md")).resolves.toBe(false);
   });
 });

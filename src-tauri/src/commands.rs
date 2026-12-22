@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -179,13 +180,16 @@ pub fn path_exists(path: String) -> bool {
 /// document could write `![x](../../../.ssh/id_rsa)` and make that file
 /// fetchable, so a single sanitizer bypass would have been a file-exfiltration
 /// primitive across the whole disk. Now it is bounded to what the user opened.
+///
+/// The answer also says when each allowed file was last modified, so the
+/// frontend fetches again only the images that changed on disk.
 #[tauri::command]
 pub fn allow_assets(
     app: AppHandle,
     document_path: String,
     pinned_folders: Vec<String>,
     paths: Vec<String>,
-) -> Result<Vec<String>, String> {
+) -> Result<AssetReport, String> {
     let (allowed, rejected) = partition_assets(Path::new(&document_path), &pinned_folders, &paths);
     let scope = app.asset_protocol_scope();
     for p in &allowed {
@@ -193,7 +197,30 @@ pub fn allow_assets(
             .allow_file(p)
             .map_err(|e| format!("Failed to allow asset {}: {}", p.display(), e))?;
     }
-    Ok(rejected)
+    let modified = modified_times(&paths, &rejected);
+    Ok(AssetReport { rejected, modified })
+}
+
+/// What [`allow_assets`] answers, by the paths it was asked about.
+#[derive(serde::Serialize)]
+pub struct AssetReport {
+    pub rejected: Vec<String>,
+    /// Last modification of each allowed file, in milliseconds since the epoch.
+    pub modified: HashMap<String, u64>,
+}
+
+/// When each requested file was last modified, leaving out the refused ones:
+/// nothing is said about a file the document may not load.
+fn modified_times(paths: &[String], rejected: &[String]) -> HashMap<String, u64> {
+    paths
+        .iter()
+        .filter(|p| !rejected.contains(p))
+        .filter_map(|p| {
+            let time = fs::metadata(p).ok()?.modified().ok()?;
+            let since_epoch = time.duration_since(std::time::UNIX_EPOCH).ok()?;
+            Some((p.clone(), since_epoch.as_millis() as u64))
+        })
+        .collect()
 }
 
 /// Split the requested asset paths into the canonical files that may be
@@ -738,7 +765,7 @@ mod test_support {
 #[cfg(test)]
 mod asset_scope_tests {
     use super::test_support::scratch;
-    use super::{partition_assets, partition_assets_below};
+    use super::{modified_times, partition_assets, partition_assets_below};
     use std::fs;
     use std::path::Path;
 
@@ -764,6 +791,22 @@ mod asset_scope_tests {
 
         assert_eq!(allowed, vec![fs::canonicalize(&pic).unwrap()]);
         assert!(rejected.is_empty());
+    }
+
+    #[test]
+    fn tells_when_each_allowed_image_was_modified_and_nothing_of_the_others() {
+        let dir = scratch("asset-scope");
+        let pic = touch(&dir.join("pic.png"));
+        let refused = touch(&dir.join("secret.txt"));
+        let missing = s(&dir.join("gone.png"));
+        let time = std::time::UNIX_EPOCH + std::time::Duration::from_millis(1_700_000_000_123);
+        fs::File::options().write(true).open(&pic).unwrap().set_modified(time).unwrap();
+
+        let paths = [pic.clone(), refused.clone(), missing];
+        let modified = modified_times(&paths, &[refused]);
+
+        assert_eq!(modified.len(), 1);
+        assert_eq!(modified[&pic], 1_700_000_000_123);
     }
 
     #[test]
