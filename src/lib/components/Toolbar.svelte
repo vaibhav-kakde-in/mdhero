@@ -1,12 +1,16 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { document } from "../stores/document";
+  import { printPage } from "$lib/tauri/print";
   import { MOD } from "$lib/utils/platform";
   import { settings } from "../stores/settings";
-  import { themeMode, cycleTheme } from "../stores/theme";
   import { tocVisible, tocEntries, toggleToc, activeHeadingId } from "../stores/toc";
   import { openFileDialog } from "../tauri/files";
   import { copyAsRichText, copyAsMarkdown } from "../utils/clipboard";
   import { t, translate } from "$lib/i18n";
+  import { showToast } from "$lib/stores/toast";
+  import { toolbarHeight } from "$lib/stores/toolbar";
+  import { TOOLBAR_HEIGHT } from "$lib/utils/layout";
   import ReaderControls from "./ReaderControls.svelte";
   import brandLogo from "$lib/assets/mdhero-icon.png";
 
@@ -52,11 +56,29 @@
 
   let showReaderControls = $state(false);
   let showCopyMenu = $state(false);
+  let showMoreMenu = $state(false);
   let copyFeedback = $state("");
+  // Measured by bind:offsetHeight below. Publishing it lets the tab row and
+  // the fixed editor sit under the toolbar even when it wraps to two rows.
+  let height = $state(TOOLBAR_HEIGHT);
+
+  $effect(() => {
+    if (height > 0) toolbarHeight.set(height);
+  });
 
   function closeAll() {
     showReaderControls = false;
     showCopyMenu = false;
+    showMoreMenu = false;
+  }
+
+  // Escape closes an open menu or the Aa panel and nothing else. Captured, so
+  // the page's own Escape handler doesn't also close the tab.
+  function handleMenuKeydown(e: KeyboardEvent) {
+    if (e.key !== "Escape" || !(showCopyMenu || showMoreMenu || showReaderControls)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    closeAll();
   }
 
   function toggleReaderControls() {
@@ -71,10 +93,23 @@
     showCopyMenu = next;
   }
 
-  function handleThemeToggle() {
+  // Overflow menu for narrow windows: below ~960px the secondary icon buttons
+  // fold in here rather than colliding with the centred mode switcher.
+  function toggleMoreMenu() {
+    const next = !showMoreMenu;
     closeAll();
-    themeMode.update((m) => cycleTheme(m));
+    showMoreMenu = next;
   }
+
+  // The copy and overflow menus are hidden by the same breakpoint that hides
+  // their buttons. Cross it while one is open and the invisible backdrop would
+  // otherwise stay over the window and swallow every click.
+  onMount(() => {
+    const narrow = window.matchMedia("(max-width: 960px)");
+    const onChange = () => closeAll();
+    narrow.addEventListener("change", onChange);
+    return () => narrow.removeEventListener("change", onChange);
+  });
 
   function toggleWidthMode() {
     closeAll();
@@ -84,12 +119,8 @@
     }));
   }
 
-  // `@tauri-apps/api` exposes no print() on Webview or Window (checked through
-  // 2.11), so the former try-branch calling `getCurrentWebview().print()` was
-  // undefined at runtime and always fell through to this. Same behaviour, no
-  // dead code, no type error.
   function handleExportPdf() {
-    window.print();
+    printPage();
   }
 
   async function handleCopyRichText() {
@@ -109,16 +140,23 @@
     setTimeout(() => (copyFeedback = ""), 1500);
   }
 
-  function getThemeIcon(mode: string): string {
-    switch (mode) {
-      case "light": return "\u2600";
-      case "dark": return "\u263E";
-      default: return "\u25D1";
-    }
+  /**
+   * Copy from the overflow menu. The copy button — and with it the inline
+   * "Copied" label — is hidden at the widths where this menu exists, so echo
+   * the same feedback as a toast instead of leaving the click silent.
+   */
+  async function copyFromMore(kind: "rich" | "markdown") {
+    closeAll();
+    if (kind === "rich") await handleCopyRichText();
+    else await handleCopyMarkdown();
+    if (copyFeedback) showToast(copyFeedback, 1600);
   }
+
 </script>
 
-<header class="toolbar">
+<svelte:window onkeydowncapture={handleMenuKeydown} />
+
+<header class="toolbar" bind:offsetHeight={height}>
   <div class="toolbar-left">
     <img src={brandLogo} alt="MDHero" width="26" height="26" class="toolbar-logo" />
     <span class="toolbar-wordmark">MDHero</span>
@@ -129,7 +167,7 @@
       <button onclick={onPaste} class="btn btn-ghost" title={$t('toolbar.pasteTitle', { mod: MOD })}>
         {$t('toolbar.paste')}
       </button>
-      <button onclick={onUrl} class="btn btn-ghost" title={$t('toolbar.openUrlTitle')}>
+      <button onclick={onUrl} class="btn btn-ghost opt-url" title={$t('toolbar.openUrlTitle')}>
         <svg width="18" height="18" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="5.5"/><ellipse cx="7" cy="7" rx="2.5" ry="5.5"/><line x1="1.5" y1="7" x2="12.5" y2="7"/></svg>
       </button>
     </div>
@@ -193,7 +231,7 @@
 
     <button
       onclick={toggleReaderControls}
-      class="btn btn-icon"
+      class="btn btn-icon icon-secondary"
       class:active={showReaderControls}
       disabled={!$document.renderedHtml}
       title={$document.renderedHtml ? $t('toolbar.readerTitle') : $t('toolbar.readerTitleNoFile')}
@@ -203,7 +241,7 @@
 
     <button
       onclick={toggleWidthMode}
-      class="btn btn-icon"
+      class="btn btn-icon icon-secondary"
       class:active={$settings.widthMode === "wide"}
       disabled={!$document.renderedHtml}
       title={!$document.renderedHtml
@@ -228,7 +266,7 @@
 
     <button
       onclick={onRawToggle}
-      class="btn btn-icon"
+      class="btn btn-icon icon-secondary"
       class:active={rawMode}
       disabled={!$document.renderedHtml || isEditing}
       title={!$document.renderedHtml
@@ -247,7 +285,7 @@
     {#if canPresent}
       <button
         onclick={onTogglePresent}
-        class="btn btn-icon"
+        class="btn btn-icon icon-secondary"
         class:active={presenting}
         title={presenting ? $t('toolbar.exitPresentTitle') : $t('toolbar.presentTitle')}
         aria-label={presenting ? $t('toolbar.exitPresentAria') : $t('toolbar.presentTitle')}
@@ -277,7 +315,51 @@
       {/if}
     </button>
 
-    <div class="relative">
+    <div class="relative more-wrap">
+      <button
+        onclick={toggleMoreMenu}
+        class="btn btn-icon"
+        class:active={showMoreMenu}
+        title={$t('toolbar.more')}
+        aria-label={$t('toolbar.more')}
+        aria-expanded={showMoreMenu}
+      >
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><circle cx="3" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="13" cy="8" r="1.4"/></svg>
+      </button>
+
+      {#if showMoreMenu}
+        <div class="dropdown more-dropdown">
+          <button class="dropdown-item more-url" onclick={() => { closeAll(); onUrl(); }}>
+            <span>{$t('toolbar.openUrlTitle')}</span>
+          </button>
+          <button class="dropdown-item" disabled={!$document.renderedHtml} onclick={toggleReaderControls}>
+            <span>{$t('toolbar.readerTitle')}</span>
+          </button>
+          <button class="dropdown-item" disabled={!$document.renderedHtml} onclick={toggleWidthMode}>
+            <span>{$settings.widthMode === "wide" ? $t('toolbar.useComfortable') : $t('toolbar.useWide')}</span>
+          </button>
+          <button class="dropdown-item" disabled={!$document.renderedHtml || isEditing} onclick={() => { closeAll(); onRawToggle(); }}>
+            <span>{$t('toolbar.rawTitle', { mod: MOD })}</span>
+          </button>
+          <button class="dropdown-item" disabled={!$document.renderedHtml || isEditing} onclick={() => copyFromMore("rich")}>
+            <span>{$t('toolbar.copyAsRichText')}</span>
+          </button>
+          <button class="dropdown-item" disabled={!$document.renderedHtml || isEditing} onclick={() => copyFromMore("markdown")}>
+            <span>{$t('toolbar.copyAsMarkdown')}</span>
+          </button>
+          <button class="dropdown-item" disabled={!$document.renderedHtml || isEditing} onclick={() => { closeAll(); handleExportPdf(); }}>
+            <span>{$t('toolbar.pdfTitle')}</span>
+          </button>
+          {#if canPresent}
+            <button class="dropdown-item" onclick={() => { closeAll(); onTogglePresent(); }}>
+              <span>{presenting ? $t('toolbar.exitPresentTitle') : $t('toolbar.presentTitle')}</span>
+            </button>
+          {/if}
+        </div>
+      {/if}
+    </div>
+
+    <div class="relative icon-secondary">
       <button
         onclick={toggleCopyMenu}
         class="btn btn-icon"
@@ -311,7 +393,7 @@
 
     <button
       onclick={handleExportPdf}
-      class="btn btn-icon"
+      class="btn btn-icon icon-secondary"
       disabled={!$document.renderedHtml || isEditing}
       title={!$document.renderedHtml
         ? $t('toolbar.pdfTitleNoFile')
@@ -341,13 +423,10 @@
       </svg>
     </button>
 
-    <button onclick={handleThemeToggle} class="btn btn-icon" title={$t('toolbar.theme')}>
-      {getThemeIcon($themeMode)}
-    </button>
   </div>
 </header>
 
-{#if showCopyMenu || showReaderControls}
+{#if showCopyMenu || showReaderControls || showMoreMenu}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="fixed inset-0 z-[9]" onclick={closeAll} onkeydown={() => {}}></div>
 {/if}
@@ -355,13 +434,17 @@
 <ReaderControls visible={showReaderControls} />
 
 <style>
+  /* Three columns with equal side tracks keep the mode switcher dead-centre
+     without taking it out of flow; the previous absolutely-positioned centre
+     overlapped the left/right groups once the window got narrow. */
   .toolbar {
     position: sticky;
     top: 0;
     z-index: 20;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
+    gap: 8px;
     padding: 6px 12px;
     background: rgba(250, 250, 250, 0.85);
     backdrop-filter: blur(12px);
@@ -379,6 +462,7 @@
     align-items: center;
     gap: 10px;
     min-width: 0;
+    overflow: hidden;
   }
 
   .toolbar-logo {
@@ -404,21 +488,18 @@
     display: flex;
     align-items: center;
     gap: 2px;
+    justify-self: end;
   }
 
-  /* Centered mode switcher: absolutely centered in the toolbar so it stays put
-     regardless of the left/right group widths. Anchors to .toolbar (sticky). */
+  /* The grid's middle track sizes to the switcher and centres it. */
   .toolbar-center {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
     display: flex;
     align-items: center;
   }
 
   .btn-group {
     display: flex;
+    flex-shrink: 0;
     gap: 1px;
     background: #e5e5e5;
     border-radius: 7px;
@@ -641,6 +722,30 @@
     color: #aeaeb2;
   }
 
+  .dropdown-item:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .dropdown-item:disabled:hover {
+    background: none;
+  }
+
+  :global(html.dark) .dropdown-item:disabled:hover {
+    background: none;
+  }
+
+  /* Overflow menu: hidden while every control fits, shown from the breakpoint
+     below where the secondary icons fold into it. */
+  .more-wrap {
+    display: none;
+    position: relative;
+  }
+
+  .more-dropdown {
+    width: 240px;
+  }
+
   .save-btn {
     position: relative;
   }
@@ -670,6 +775,57 @@
 
   :global(html.dark) .dirty-dot {
     background: #22D3EE;
+  }
+
+  /* Narrow windows: shed the widest, least-used pieces first so the centred
+     switcher keeps its room instead of colliding with either side. The
+     secondary icons fold into `.more-wrap`; below 580px the rest wraps to a
+     second row rather than pushing anything off-screen. */
+  @media (max-width: 960px) {
+    .icon-secondary { display: none; }
+    .more-wrap { display: block; }
+  }
+
+  /* The heading keeps shrinking with its ellipsis until here; below this both
+     it and the wordmark give way to the action buttons. These widths fit the
+     longest labels (German), not only the English ones. */
+  @media (max-width: 860px) {
+    .current-heading { display: none; }
+    .toolbar-wordmark { display: none; }
+  }
+
+  @media (max-width: 720px) {
+    .opt-url { display: none; }
+  }
+
+  @media (max-width: 640px) {
+    .toolbar { gap: 6px; padding: 6px 8px; }
+    .btn-icon { padding: 5px 5px; }
+    .mode-seg { padding: 0 6px; font-size: 11px; }
+  }
+
+  /* The URL button is still on the toolbar down to 720px, so the overflow
+     menu only offers it once that button is gone. */
+  @media (min-width: 721px) {
+    .more-url { display: none; }
+  }
+
+  /* Too narrow for three columns: let the right group wrap under the rest.
+     The toolbar then grows past one row, and the tab row, editor and panels
+     follow it through --toolbar-h / --chrome-top above. */
+  @media (max-width: 580px) {
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      padding: 6px 8px;
+      row-gap: 2px;
+    }
+    .toolbar-left {
+      flex: 0 1 auto;
+    }
+    .toolbar-right {
+      margin-left: auto;
+    }
   }
 
   @media print {

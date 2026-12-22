@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { MOD } from "$lib/utils/platform";
+  import { closeOnEscape } from "$lib/utils/dialog-escape";
   import { open as openDirDialog } from "@tauri-apps/plugin-dialog";
   import { openFile, openFileDialog } from "$lib/tauri/files";
   import { recentFiles, removeRecentFile } from "$lib/stores/recents";
@@ -14,6 +16,7 @@
   import { t, translate, formatRelativeTime } from "$lib/i18n";
 
   let { visible = $bindable(false) }: { visible: boolean } = $props();
+  let backdrop = $state<HTMLElement>();
 
   let urlInput = $state("");
   let urlLoading = $state(false);
@@ -102,13 +105,6 @@
     }
   }
 
-  function handleKeydown(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      visible = false;
-    }
-  }
-
   function formatTime(ts: number): string {
     return formatRelativeTime(ts, $t);
   }
@@ -119,9 +115,18 @@
   }
 
   // Read every pinned folder fresh each time: the dialog stays mounted, so a
-  // list read once used to be kept until a restart (#228).
+  // list read once used to be kept until a restart (#228). Scans can finish
+  // out of order, so a result is only shown if its scan started after the
+  // one on screen.
+  let scansStarted = 0;
+  let scanShown = 0;
   async function loadFolderFiles() {
-    folderFiles = await scanPinnedFolders($pinnedFolders);
+    const scan = ++scansStarted;
+    const files = await scanPinnedFolders($pinnedFolders);
+    if (scan > scanShown) {
+      scanShown = scan;
+      folderFiles = files;
+    }
   }
 
   // Coming back to MDHero with the dialog open picks up files added meanwhile.
@@ -132,27 +137,22 @@
       const selected = await openDirDialog({ directory: true, multiple: false });
       if (selected && typeof selected === "string") {
         pinnedFolders.add(selected);
-        const files = await invoke<MdFile[]>("list_folder_md_files", { folder: selected });
-        folderFiles = { ...folderFiles, [selected]: files };
+        expandedDialogFolders = new Set(expandedDialogFolders).add(selected);
+        void loadFolderFiles();
       }
     } catch {}
   }
 
 
+  // The lists are read here when the dialog opens, and by a click on their own
+  // tab. An effect on `activeTab` would read them a second time.
+  //
+  // Each time the dialog opens, and only then: reading the pinned folders here
+  // without `untrack` ran this again when one was pinned, which switched back
+  // to the Recent tab.
   $effect(() => {
-    if (visible && activeTab === "plans") {
-      loadPlans();
-    }
-  });
-
-  $effect(() => {
-    if (visible && activeTab === "folders") {
-      loadFolderFiles();
-    }
-  });
-
-  $effect(() => {
-    if (visible) {
+    if (!visible) return;
+    untrack(() => {
       activeTab = "recent";
       urlInput = "";
       urlError = "";
@@ -161,13 +161,15 @@
       // Preload in background
       loadPlans();
       loadFolderFiles();
-    }
+    });
   });
 </script>
 
+<svelte:window onkeydowncapture={(e) => closeOnEscape(e, backdrop, () => (visible = false))} />
+
 {#if visible}
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="dialog-backdrop" onclick={handleBackdropClick} onkeydown={handleKeydown}>
+  <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+  <div class="dialog-backdrop" bind:this={backdrop} onclick={handleBackdropClick}>
     <div class="dialog">
       <!-- Header -->
       <div class="dialog-header">

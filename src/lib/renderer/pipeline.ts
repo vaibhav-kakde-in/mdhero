@@ -7,6 +7,7 @@ import footnote from "markdown-it-footnote";
 import katex from "katex";
 import hljs from "highlight.js/lib/core";
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { addDetails } from "./details";
 
 // Register common languages
 import javascript from "highlight.js/lib/languages/javascript";
@@ -185,6 +186,8 @@ const DIR_AUTO_BLOCKS = new Set([
   "heading_open",
   "blockquote_open",
   "list_item_open",
+  "summary_open",
+  "footnote_open",
   "td_open",
   "th_open",
 ]);
@@ -209,6 +212,22 @@ function wrapperDirection(content: string): "rtl" | "ltr" | null {
   if (content.length > DIR_WRAPPER_MAX_LEN || !DIR_WRAPPER_TAG.test(content)) return null;
   const m = content.slice(4, -1).match(DIR_WRAPPER_VALUE);
   return m ? (m[1].toLowerCase() as "rtl" | "ltr") : null;
+}
+
+/**
+ * Whether `token` is the paragraph a list item, footnote or quote starts with.
+ * It gets no `dir` of its own: `auto` looks past children that have one, so an
+ * item whose text was all in such paragraphs always came out left-to-right,
+ * with its bullet, number or bar on the wrong side (#220). Without it the
+ * container reads this paragraph's text, and the paragraph inherits the answer.
+ */
+function opensContainer(previous: { type: string } | undefined, token: { type: string }): boolean {
+  return (
+    token.type === "paragraph_open" &&
+    (previous?.type === "list_item_open" ||
+      previous?.type === "footnote_open" ||
+      previous?.type === "blockquote_open")
+  );
 }
 
 /**
@@ -262,7 +281,8 @@ function addDirPlugin(mdInstance: MarkdownIt) {
         }
       }
       if (DIR_AUTO_BLOCKS.has(token.type)) {
-        token.attrSet("dir", stack.length > 0 ? stack[stack.length - 1] : "auto");
+        if (stack.length > 0) token.attrSet("dir", stack[stack.length - 1]);
+        else if (!opensContainer(kept[kept.length - 1], token)) token.attrSet("dir", "auto");
       }
       kept.push(token);
     }
@@ -275,6 +295,11 @@ function addFootnotes(mdInstance: MarkdownIt) {
   // A bare superscript number, as GitHub shows it, rather than the plugin's `[1]`
   // or `[1:1]` for a note cited twice.
   mdInstance.renderer.rules.footnote_caption = (tokens, idx) => String(tokens[idx].meta.id + 1);
+  // The plugin writes the note's <li> itself and leaves out the token's
+  // attributes, so add the direction addDirPlugin gave it (auto, rtl or ltr).
+  const openNote = mdInstance.renderer.rules.footnote_open!;
+  mdInstance.renderer.rules.footnote_open = (tokens, idx, ...rest) =>
+    openNote(tokens, idx, ...rest).replace(/>$/, ` dir="${tokens[idx].attrGet("dir") ?? "auto"}">`);
 }
 
 /**
@@ -309,6 +334,7 @@ function buildRenderer(): MarkdownIt {
 
   instance.use(taskLists, { enabled: false, label: true });
   addFootnotes(instance);
+  addDetails(instance);
   instance.use(anchor, { permalink: false, slugify: slugifyHeading });
   addSourceLinePlugin(instance);
   addDirPlugin(instance);

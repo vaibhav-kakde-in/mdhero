@@ -139,6 +139,7 @@ export function installFakeBackend(seed: FakeSeed): void {
     get_open_in_existing_window: () => false,
     set_open_in_existing_window: () => null,
     set_menu_language: () => null,
+    print_page: () => null,
     get_opened_files: () => [...(seed.openAtLaunch ?? [])],
   };
   // </app-commands>
