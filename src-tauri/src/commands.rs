@@ -324,22 +324,39 @@ pub struct PlanFile {
     pub modified: u64,
 }
 
-#[tauri::command]
-pub fn list_folder_md_files(folder: String, max_depth: Option<u32>) -> Result<Vec<MdFile>, String> {
+// `async` runs the scan off the main thread, so a big or slow folder can't
+// freeze the window while it is read.
+// `max_files`: the default keeps the flat callers (Open dialog) at the 50
+// newest files; the home screen's folder tree passes `Some(0)` for no cap.
+#[tauri::command(async)]
+pub fn list_folder_md_files(
+    folder: String,
+    max_depth: Option<u32>,
+    max_files: Option<usize>,
+) -> Result<Vec<MdFile>, String> {
     let root = Path::new(&folder);
     if !root.exists() || !root.is_dir() {
         return Ok(Vec::new());
     }
 
-    let depth_limit = max_depth.unwrap_or(3);
+    let depth_limit = max_depth.unwrap_or(8);
     let mut files: Vec<MdFile> = Vec::new();
-    collect_md_files(root, root, depth_limit, 0, &mut files);
+    // Canonical paths of the folders the scan is currently inside. A link
+    // back to one of them would be read again at every level, growing
+    // exponentially (#267 review), so it is skipped.
+    let mut ancestors: Vec<PathBuf> = Vec::new();
+    if let Ok(canon) = fs::canonicalize(root) {
+        ancestors.push(canon);
+    }
+    collect_md_files(root, root, depth_limit, 0, &mut ancestors, &mut files);
 
-    // Sort by most recent first
+    // Sort by most recent first.
     files.sort_by(|a, b| b.modified.cmp(&a.modified));
 
-    // Cap at 50 files to keep UI fast
-    files.truncate(50);
+    let cap = max_files.unwrap_or(50);
+    if cap > 0 {
+        files.truncate(cap);
+    }
 
     Ok(files)
 }
@@ -349,6 +366,7 @@ fn collect_md_files(
     dir: &Path,
     max_depth: u32,
     current_depth: u32,
+    ancestors: &mut Vec<PathBuf>,
     files: &mut Vec<MdFile>,
 ) {
     if current_depth > max_depth {
@@ -370,8 +388,17 @@ fn collect_md_files(
             }
         }
 
+        // Take the type from the listing: asking again is a round trip per
+        // entry on a slow share. A symlink is still resolved, so linked
+        // folders and files are followed.
+        let (is_dir, is_file) = match entry.file_type() {
+            Ok(t) if t.is_symlink() => (path.is_dir(), path.is_file()),
+            Ok(t) => (t.is_dir(), t.is_file()),
+            Err(_) => continue,
+        };
+
         // Skip common non-content directories
-        if path.is_dir() {
+        if is_dir {
             if let Some(name) = path.file_name() {
                 let n = name.to_string_lossy();
                 if matches!(
@@ -387,11 +414,29 @@ fn collect_md_files(
                     continue;
                 }
             }
-            collect_md_files(root, &path, max_depth, current_depth + 1, files);
+            // Skip a linked folder that leads back to one the scan is
+            // already inside (a loop). Links to outside folders are still
+            // followed: only ancestors are rejected, not every seen path.
+            match fs::canonicalize(&path) {
+                Ok(canon) => {
+                    if ancestors.contains(&canon) {
+                        continue;
+                    }
+                    ancestors.push(canon);
+                    collect_md_files(root, &path, max_depth, current_depth + 1, ancestors, files);
+                    ancestors.pop();
+                }
+                // Canonicalize can fail (broken link, permissions, an
+                // unusual FS); the folder is still walked, just without
+                // loop protection at this level.
+                Err(_) => {
+                    collect_md_files(root, &path, max_depth, current_depth + 1, ancestors, files);
+                }
+            }
             continue;
         }
 
-        if path.is_file() {
+        if is_file {
             if let Some(ext) = path.extension() {
                 if ext == "md" || ext == "markdown" || ext == "mdown" || ext == "mkd" {
                     let name = path
@@ -893,5 +938,175 @@ mod asset_scope_tests {
 
         let (allowed, _) = partition_assets(doc, &[s(&dir)], &[pic]);
         assert_eq!(allowed.len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod pinned_folder_scan_tests {
+    use super::list_folder_md_files;
+    use super::test_support::scratch;
+    use std::fs;
+    use std::path::Path;
+    use std::time::{Duration, SystemTime};
+
+    fn touch(path: &Path) {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, b"x").unwrap();
+    }
+
+    /// What a scan of `dir` lists: sorted relative paths, `/`-separated.
+    fn scan(dir: &Path, max_depth: Option<u32>) -> Vec<String> {
+        let mut found: Vec<String> = list_folder_md_files(dir.to_string_lossy().into_owned(), max_depth, None)
+            .unwrap()
+            .into_iter()
+            .map(|f| f.rel_path.replace('\\', "/"))
+            .collect();
+        found.sort();
+        found
+    }
+
+    #[test]
+    fn lists_only_markdown_files() {
+        let dir = scratch("pinned-scan");
+        for name in ["a.md", "b.markdown", "c.mdown", "d.mkd", "e.txt", "f.mdx", "g.md.bak", "README"] {
+            touch(&dir.join(name));
+        }
+        // A folder is walked, never listed, whatever it is called.
+        fs::create_dir_all(dir.join("folder.md")).unwrap();
+
+        assert_eq!(scan(&dir, None), ["a.md", "b.markdown", "c.mdown", "d.mkd"]);
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn skips_hidden_entries_and_build_folders_at_any_level() {
+        let dir = scratch("pinned-scan");
+        touch(&dir.join("docs/kept.md"));
+        touch(&dir.join(".hidden.md"));
+        touch(&dir.join(".obsidian/note.md"));
+        for skipped in ["node_modules", "target", "dist", "build", "__pycache__", "vendor"] {
+            touch(&dir.join(skipped).join("note.md"));
+            touch(&dir.join("docs").join(skipped).join("note.md"));
+        }
+
+        assert_eq!(scan(&dir, None), ["docs/kept.md"]);
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn stops_eight_folders_down_unless_given_another_depth() {
+        let dir = scratch("pinned-scan");
+        touch(&dir.join("0.md"));
+        let mut expected = vec!["0.md".to_string()];
+        let mut prefix = String::new();
+        for level in 1..=9 {
+            prefix = if prefix.is_empty() { "a".into() } else { format!("{prefix}/a") };
+            touch(&dir.join(&prefix).join(format!("{level}.md")));
+            if level <= 8 {
+                expected.push(format!("{prefix}/{level}.md"));
+            }
+        }
+
+        assert_eq!(scan(&dir, None), expected);
+        assert_eq!(scan(&dir, Some(3)), ["0.md", "a/1.md", "a/a/2.md", "a/a/a/3.md"]);
+        assert_eq!(scan(&dir, Some(1)), ["0.md", "a/1.md"]);
+        assert_eq!(scan(&dir, Some(0)), ["0.md"]);
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn keeps_the_fifty_newest_files_newest_first() {
+        let dir = scratch("pinned-scan");
+        let an_hour_ago = SystemTime::now() - Duration::from_secs(3600);
+        for i in 0..60u64 {
+            let path = dir.join(format!("sub{}/{i:02}.md", i % 3));
+            touch(&path);
+            let file = fs::File::options().write(true).open(&path).unwrap();
+            file.set_modified(an_hour_ago + Duration::from_secs(i)).unwrap();
+        }
+
+        let files = list_folder_md_files(dir.to_string_lossy().into_owned(), None, None).unwrap();
+
+        let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
+        let newest_fifty: Vec<String> = (10..60).rev().map(|i| format!("{i:02}.md")).collect();
+        assert_eq!(names, newest_fifty);
+
+        // `Some(0)` lifts the cap: the home screen's folder tree lists all.
+        let all = list_folder_md_files(dir.to_string_lossy().into_owned(), None, Some(0)).unwrap();
+        assert_eq!(all.len(), 60);
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_folder_that_is_not_there_lists_nothing() {
+        let dir = scratch("pinned-scan");
+
+        assert!(scan(&dir.join("gone"), None).is_empty());
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    // The walk takes each entry's type from the directory listing, which does
+    // not follow symlinks; a symlink has to be resolved to keep being listed.
+    #[cfg(unix)]
+    #[test]
+    fn follows_symlinks_to_folders_and_files() {
+        use std::os::unix::fs::symlink;
+
+        let dir = scratch("pinned-scan");
+        let elsewhere = scratch("pinned-scan-target");
+        touch(&elsewhere.join("linked.md"));
+        symlink(&elsewhere, dir.join("docs")).unwrap();
+        symlink(elsewhere.join("linked.md"), dir.join("alias.md")).unwrap();
+        symlink(dir.join("nowhere.md"), dir.join("broken.md")).unwrap();
+
+        assert_eq!(scan(&dir, None), ["alias.md", "docs/linked.md"]);
+
+        fs::remove_dir_all(&dir).ok();
+        fs::remove_dir_all(&elsewhere).ok();
+    }
+
+    // A link back to a folder the scan is already inside would be listed
+    // again at every remaining level; it is skipped instead.
+    #[cfg(unix)]
+    #[test]
+    fn skips_a_link_that_points_back_to_a_scanned_folder() {
+        use std::os::unix::fs::symlink;
+
+        let dir = scratch("pinned-scan");
+        touch(&dir.join("note.md"));
+        touch(&dir.join("docs/inner.md"));
+        fs::create_dir_all(dir.join("docs/inner")).unwrap();
+        symlink(&dir, dir.join("docs/loop-to-root")).unwrap();
+        symlink(dir.join("docs"), dir.join("docs/inner/loop-to-parent")).unwrap();
+
+        assert_eq!(scan(&dir, None), ["docs/inner.md", "note.md"]);
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    // A junction is the Windows link that needs no privilege to create.
+    #[cfg(windows)]
+    #[test]
+    fn follows_a_junction_to_a_folder() {
+        let dir = scratch("pinned-scan");
+        let elsewhere = scratch("pinned-scan-target");
+        touch(&elsewhere.join("linked.md"));
+        let made = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(dir.join("docs"))
+            .arg(&elsewhere)
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "mklink /J failed: {made:?}");
+
+        assert_eq!(scan(&dir, None), ["docs/linked.md"]);
+
+        fs::remove_dir_all(&dir).ok();
+        fs::remove_dir_all(&elsewhere).ok();
     }
 }

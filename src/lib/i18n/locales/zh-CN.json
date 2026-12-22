@@ -59,7 +59,9 @@
     "pdfTitle": "导出 PDF",
     "settings": "设置 ({mod}+,)",
     "settingsAria": "设置",
-    "theme": "切换主题"
+    "more": "更多",
+    "copyAsRichText": "复制为富文本",
+    "copyAsMarkdown": "复制为 Markdown"
   },
   "statusbar": {
     "words": {
@@ -131,7 +133,8 @@
     "zoomIn": "放大",
     "footerBrowse": "浏览",
     "footerPaste": "粘贴",
-    "footerNewTab": "新建标签页"
+    "footerNewTab": "新建标签页",
+    "showMore": "显示更多"
   },
   "openDialog": {
     "title": "打开",
@@ -194,6 +197,10 @@
     "fontSans": "无衬线",
     "fontSerif": "衬线",
     "fontMono": "等宽",
+    "textDirection": "文字方向",
+    "dirAuto": "自动",
+    "dirRtl": "从右到左",
+    "dirLtr": "从左到右",
     "textSize": "字号",
     "lineSpacing": "行距",
     "longCodeLines": "长代码行",
@@ -216,6 +223,11 @@
   "settings": {
     "title": "设置",
     "behavior": "行为",
+    "theme": "主题",
+    "themeHint": "跟随系统，或固定使用浅色 / 深色。",
+    "themeSystem": "跟随系统",
+    "themeLight": "浅色",
+    "themeDark": "深色",
     "closeOnEscape": "按 ESC 关闭",
     "closeOnEscapeHint": "按 ESC 关闭当前标签页。关闭最后一个标签页后退出应用。",
     "restoreTabs": "启动时恢复标签页",

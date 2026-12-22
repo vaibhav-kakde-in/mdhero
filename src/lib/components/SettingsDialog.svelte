@@ -1,12 +1,15 @@
 <script lang="ts">
+  import { closeOnEscape } from "$lib/utils/dialog-escape";
   import { X } from "@lucide/svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { settings } from "$lib/stores/settings";
+  import { themeMode, type ThemeMode } from "$lib/stores/theme";
   import { isMac, MOD } from "$lib/utils/platform";
   import { t, locale, setLocale, SUPPORTED_LOCALES, type Locale } from "$lib/i18n";
   import AILookupSettings from "./AILookupSettings.svelte";
 
   let { visible = $bindable(false) }: { visible: boolean } = $props();
+  let backdrop = $state<HTMLElement>();
 
   // Not in the settings store: a new launch decides whether to join this
   // window before its webview exists, so Rust owns this one (#71).
@@ -31,18 +34,13 @@
   function handleBackdropClick(e: MouseEvent) {
     if (e.target === e.currentTarget) visible = false;
   }
-
-  function handleKeydown(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      visible = false;
-    }
-  }
 </script>
 
+<svelte:window onkeydowncapture={(e) => closeOnEscape(e, backdrop, () => (visible = false))} />
+
 {#if visible}
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="dialog-backdrop" onclick={handleBackdropClick} onkeydown={handleKeydown}>
+  <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+  <div class="dialog-backdrop" bind:this={backdrop} onclick={handleBackdropClick}>
     <div class="dialog">
       <div class="dialog-header">
         <h2 class="dialog-title">{$t('settings.title')}</h2>
@@ -54,6 +52,22 @@
       <div class="dialog-body">
         <section class="settings-section">
           <h3 class="section-title">{$t('settings.behavior')}</h3>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <span class="setting-label">{$t('settings.theme')}</span>
+              <span class="setting-hint">{$t('settings.themeHint')}</span>
+            </div>
+            <select
+              class="setting-select"
+              value={$themeMode}
+              onchange={(e) => themeMode.set(e.currentTarget.value as ThemeMode)}
+            >
+              <option value="system">{$t('settings.themeSystem')}</option>
+              <option value="light">{$t('settings.themeLight')}</option>
+              <option value="dark">{$t('settings.themeDark')}</option>
+            </select>
+          </label>
 
           <label class="setting-row">
             <div class="setting-text">

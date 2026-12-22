@@ -32,6 +32,21 @@
     </div>
 
     <div class="rc-group">
+      <span class="rc-label">{$t('reader.textDirection')}</span>
+      <div class="rc-segmented">
+        {#each [["auto", "reader.dirAuto"], ["rtl", "reader.dirRtl"], ["ltr", "reader.dirLtr"]] as [dir, key]}
+          <button
+            onclick={() => settings.update((s) => ({ ...s, textDirection: dir as "auto" | "rtl" | "ltr" }))}
+            class="rc-seg-btn"
+            class:active={$settings.textDirection === dir}
+          >
+            {$t(key as MessageKey)}
+          </button>
+        {/each}
+      </div>
+    </div>
+
+    <div class="rc-group">
       <div class="rc-label-row">
         <span class="rc-label">{$t('reader.textSize')}</span>
         <span class="rc-value">{$settings.fontSize}px</span>
@@ -126,7 +141,7 @@
   .rc-panel {
     position: fixed;
     right: 12px;
-    top: 44px;
+    top: var(--toolbar-h, 44px);
     width: 240px;
     background: white;
     border: 1px solid #e5e5ea;

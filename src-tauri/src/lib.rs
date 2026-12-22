@@ -1,5 +1,6 @@
 mod commands;
 pub mod menu;
+mod print;
 mod single_window;
 #[cfg(windows)]
 mod menu_bar;
@@ -52,6 +53,16 @@ pub(crate) fn deliver_opened_files(app: &tauri::AppHandle, file_paths: Vec<Strin
         if let Ok(mut paths) = state.paths.lock() {
             paths.extend(file_paths);
         }
+    }
+}
+
+/// Bring the main window to the front, from behind other apps, hidden or
+/// minimized: someone just opened a file in it.
+pub(crate) fn bring_to_front(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
     }
 }
 
@@ -138,6 +149,7 @@ pub fn run() {
             single_window::get_open_in_existing_window,
             single_window::set_open_in_existing_window,
             menu::set_menu_language,
+            print::print_page,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
@@ -252,7 +264,12 @@ pub fn run() {
                     }
                 }
 
-                deliver_opened_files(app_handle, file_paths);
+                // macOS doesn't always bring the app forward itself when it
+                // hands over a file (#257).
+                if !file_paths.is_empty() {
+                    deliver_opened_files(app_handle, file_paths);
+                    bring_to_front(app_handle);
+                }
             }
         });
 }
