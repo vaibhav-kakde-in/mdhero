@@ -12,6 +12,9 @@
 //! restored window is only a caption-sized amount short of it, grow the window
 //! back using its real frame insets instead of `AdjustWindowRectEx`.
 
+// The size logic runs only on Windows; elsewhere only its tests use it.
+#![cfg_attr(not(windows), allow(dead_code))]
+
 use tauri::{Runtime, WebviewWindow};
 
 #[cfg(windows)]
