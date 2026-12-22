@@ -59,7 +59,9 @@
     "pdfTitle": "Exporter en PDF",
     "settings": "Paramètres ({mod}+,)",
     "settingsAria": "Paramètres",
-    "theme": "Changer de thème"
+    "more": "Plus",
+    "copyAsRichText": "Copier en texte enrichi",
+    "copyAsMarkdown": "Copier en Markdown"
   },
   "statusbar": {
     "words": {
@@ -83,6 +85,9 @@
     "copyFileName": "Copier le nom du fichier",
     "openFileLocation": "Ouvrir l'emplacement du fichier",
     "openFileLocationFailed": "Échec",
+    "closeOtherTabs": "Fermer les autres onglets",
+    "closeTabsToRight": "Fermer les onglets à droite",
+    "closeTabsBelow": "Fermer les onglets en dessous",
     "showTabsSide": "Afficher les onglets sur le côté",
     "showTabsTop": "Afficher les onglets en haut",
     "showTabsSideTitle": "Afficher les onglets sur le côté",
@@ -129,7 +134,8 @@
     "zoomIn": "Zoom avant",
     "footerBrowse": "parcourir",
     "footerPaste": "coller",
-    "footerNewTab": "nouvel onglet"
+    "footerNewTab": "nouvel onglet",
+    "showMore": "Afficher plus"
   },
   "openDialog": {
     "title": "Ouvrir",
@@ -192,6 +198,10 @@
     "fontSans": "Sans",
     "fontSerif": "Serif",
     "fontMono": "Mono",
+    "textDirection": "Sens du texte",
+    "dirAuto": "Auto",
+    "dirRtl": "RTL",
+    "dirLtr": "LTR",
     "textSize": "Taille du texte",
     "lineSpacing": "Interligne",
     "longCodeLines": "Lignes de code longues",
@@ -214,6 +224,11 @@
   "settings": {
     "title": "Paramètres",
     "behavior": "Comportement",
+    "theme": "Thème",
+    "themeHint": "Suivre le système ou toujours utiliser le thème clair ou sombre.",
+    "themeSystem": "Système",
+    "themeLight": "Clair",
+    "themeDark": "Sombre",
     "closeOnEscape": "Fermer avec Échap",
     "closeOnEscapeHint": "Appuyez sur Échap pour fermer l'onglet actif. L'application se ferme après le dernier onglet.",
     "restoreTabs": "Restaurer les onglets au démarrage",
@@ -224,6 +239,10 @@
     "tabsOnSideHint": "Afficher les fichiers ouverts dans un panneau redimensionnable à gauche plutôt que sur une rangée en haut.",
     "autoPresentMarp": "Présenter automatiquement les présentations Marp",
     "autoPresentMarpHint": "Ouvrir les documents avec {code} dans le frontmatter comme un diaporama.",
+    "hardLineBreaks": "Conserver les retours à la ligne simples",
+    "hardLineBreaksHint": "Commence une nouvelle ligne partout où le texte en a une, comme dans les messageries et les commentaires GitHub. Désactivé, les lignes qui se suivent forment un seul paragraphe (Markdown standard).",
+    "zenMode": "Mode zen",
+    "zenModeHint": "Afficher uniquement le document, sans barre d'outils, onglets ni barre d'état. Quitter avec {mod}+Maj+F ou Échap.",
     "autoCheckUpdates": "Rechercher les mises à jour automatiquement",
     "autoCheckUpdatesHint": "Une fois par jour, demander à GitHub s'il existe une version plus récente. Rien vous concernant n'est envoyé.",
     "editor": "Éditeur",
@@ -231,6 +250,10 @@
     "lineNumbersHint": "Afficher les numéros de ligne dans la marge de l'éditeur.",
     "syntaxHighlighting": "Coloration syntaxique",
     "syntaxHighlightingHint": "Colorer les titres, les liens, l'emphase, les listes et le code dans l'éditeur.",
+    "splitPreviewSide": "Côté de l'aperçu en mode Fractionné",
+    "splitPreviewSideHint": "La moitié de la fenêtre occupée par l'aperçu en direct en mode Fractionné. L'éditeur occupe l'autre moitié.",
+    "splitPreviewRight": "Droite",
+    "splitPreviewLeft": "Gauche",
     "aiLookup": "Recherche IA",
     "aiLookupHint": "Cliquez avec le bouton droit sur un texte sélectionné dans la visionneuse pour l'envoyer à un outil d'IA. Gérez les fournisseurs et les prompts enregistrés ci-dessous.",
     "language": "Langue",
@@ -338,10 +361,13 @@
     "quit": "Quitter MDHero",
     "open": "Ouvrir...",
     "pasteMarkdown": "Coller le Markdown...",
+    "saveAs": "Enregistrer sous...",
     "print": "Imprimer...",
     "closeTab": "Fermer l'onglet",
+    "closeAllTabs": "Fermer tous les onglets",
     "find": "Rechercher...",
     "toggleTheme": "Changer de thème",
+    "zenMode": "Mode zen",
     "undo": "Annuler",
     "redo": "Rétablir",
     "cut": "Couper",
@@ -354,6 +380,8 @@
   },
   "files": {
     "openFailed": "Impossible d'ouvrir le fichier : {err}",
-    "untitled": "Sans titre"
+    "untitled": "Sans titre",
+    "saveAsNotText": "MDHero ne peut enregistrer que des fichiers Markdown ou texte. Ajoutez .md à la fin de « {name} » et réessayez.",
+    "saveAsOpenElsewhere": "« {name} » est déjà ouvert dans un autre onglet. Fermez d'abord cet onglet ou choisissez un autre nom."
   }
 }

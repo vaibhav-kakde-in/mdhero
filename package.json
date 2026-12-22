@@ -1,6 +1,6 @@
 {
   "name": "mdhero",
-  "version": "0.2.11",
+  "version": "0.2.12",
   "description": "",
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "test": "svelte-kit sync && vitest run",
+    "test:e2e": "playwright test",
     "tauri": "tauri",
     "quicklook": "node scripts/build-quicklook.mjs",
     "quicklook:appex": "./quicklook/build-appex.sh"
@@ -29,12 +30,14 @@
     "mark.js": "^8.11.1",
     "markdown-it": "^14.3.3",
     "markdown-it-anchor": "^9.2.1",
+    "markdown-it-footnote": "^4.0.0",
     "markdown-it-task-lists": "^2.1.1",
     "markdown-it-texmath": "^1.0.0",
     "mermaid": "^11.17.0"
   },
   "devDependencies": {
-    "@sveltejs/adapter-static": "^3.0.10",
+    "@playwright/test": "~1.65.2",
+    "@sveltejs/adapter-static": "^3.0.11",
     "@sveltejs/kit": "^2.70.3",
     "@sveltejs/vite-plugin-svelte": "^5.1.1",
     "@tailwindcss/typography": "^0.5.20",
@@ -50,12 +53,7 @@
     "svelte-check": "^4.7.6",
     "tailwindcss": "^4.3.3",
     "typescript": "~5.6.3",
-    "vite": "^6.4.3",
+    "vite": "^6.4.5",
     "vitest": "^3.2.7"
-  },
-  "pnpm": {
-    "overrides": {
-      "dompurify": "~3.3.3"
-    }
   }
 }

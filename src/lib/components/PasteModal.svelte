@@ -6,8 +6,10 @@
   import { tabStore } from "$lib/stores/tabs";
   import { document as docStore } from "$lib/stores/document";
   import { t, translate } from "$lib/i18n";
+  import { closeOnEscape } from "$lib/utils/dialog-escape";
 
   let { visible = $bindable(false), defaultMode = "paste" }: { visible: boolean; defaultMode?: "paste" | "url" } = $props();
+  let backdrop = $state<HTMLElement>();
 
   let mode = $state<"paste" | "url">("paste");
   let text = $state("");
@@ -118,10 +120,6 @@
   }
 
   function handleKeydown(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      visible = false;
-    }
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
       e.preventDefault();
       if (mode === "paste") {
@@ -149,9 +147,11 @@
   });
 </script>
 
+<svelte:window onkeydowncapture={(e) => closeOnEscape(e, backdrop, () => (visible = false))} />
+
 {#if visible}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="modal-backdrop" onkeydown={handleKeydown} onclick={handleBackdropClick}>
+  <div class="modal-backdrop" bind:this={backdrop} onkeydown={handleKeydown} onclick={handleBackdropClick}>
     <div class="modal">
       <div class="modal-header">
         <div class="modal-header-left">

@@ -15,6 +15,36 @@
   content: none;
 }
 
+/* An in-page link (`[text](#heading)`) jumps with the browser's own scroll,
+   which put the heading at the very top of the window, under the sticky
+   toolbar and tab row, where the toolbar's current-heading observer (it
+   watches from 80px down) never saw it. Land it just below the chrome instead
+   (`--anchor-top`, set in +page.svelte; 0 in zen mode). The split preview
+   scrolls in its own pane below the chrome, so it needs no margin. Not in
+   MarkdownRenderer's <style>, so Quick Look, which has no chrome, keeps none.
+   Any element with an id, not only headings: footnote references and notes
+   are link targets too (#187). With `html: false` every id in a document
+   comes from the renderer's own plugins. */
+article.md-content [id] {
+  scroll-margin-top: var(--anchor-top, 0px);
+}
+.split-preview article.md-content [id] {
+  scroll-margin-top: 0;
+}
+
+/* A text direction chosen in the Aa panel (#220). Every text block already
+   carries dir="auto" (renderer/pipeline.ts) and picks its direction from its
+   first letters, which reads a Persian note that starts with an English word
+   as left-to-right. The choice overrides those blocks only: code blocks have
+   no dir="auto" and stay left-to-right. Here, not in MarkdownRenderer's
+   <style>, so Quick Look, which has no such setting, is unchanged. */
+article.md-content.dir-rtl [dir="auto"] {
+  direction: rtl;
+}
+article.md-content.dir-ltr [dir="auto"] {
+  direction: ltr;
+}
+
 :root {
   --md-max-width: 720px;
   --md-font-size: 17px;
@@ -73,6 +103,11 @@ html.dark ::-webkit-scrollbar-thumb {
     padding: 0 !important;
     font-size: 12pt !important;
     line-height: 1.5 !important;
+  }
+
+  /* The page margin is enough above a document that starts with a heading. */
+  main > article:first-child > :first-child {
+    margin-top: 0 !important;
   }
 
   pre {

@@ -5,6 +5,8 @@
   import { settings, fontFamilyMap, getContentMaxWidth } from "$lib/stores/settings";
   import { tocEntries, activeHeadingId, extractToc, isObserverPaused } from "$lib/stores/toc";
   import { aiLookup, setPendingSelection } from "$lib/stores/aiLookup";
+  import { document as documentStore } from "$lib/stores/document";
+  import { openSections, readOpenSections, applyOpenSections, openAllDetails, revealInDetails } from "$lib/utils/details";
   import { t, translate } from "$lib/i18n";
   import mermaid from "mermaid";
   import DOMPurify from "dompurify";
@@ -34,6 +36,7 @@
   }
 
   let articleEl: HTMLElement | undefined = $state();
+  let shownPath: string | null = null;
   let observer: IntersectionObserver | undefined;
   let lastMermaidTheme = "";
   let tooltipEl: HTMLDivElement | undefined;
@@ -182,9 +185,33 @@
     };
   });
 
+  // Closed sections are opened for printing, so nothing is missing on paper.
+  onMount(() => {
+    let closeAgain = () => {};
+    const before = () => { if (articleEl) closeAgain = openAllDetails(articleEl); };
+    const after = () => { closeAgain(); closeAgain = () => {}; };
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+    };
+  });
+
+  // Sections the reader opened or closed, per document. A reload from disk or a
+  // visit to another tab replaces the article, which would close them all.
+  function rememberSections() {
+    if (articleEl && shownPath) openSections.set(shownPath, readOpenSections(articleEl));
+  }
+
   $effect(() => {
     // Re-run when html changes
     html;
+
+    // Before the next paint, so the page keeps its height and its place.
+    shownPath = get(documentStore).filePath;
+    const sections = shownPath ? openSections.get(shownPath) : undefined;
+    if (articleEl && sections) applyOpenSections(articleEl, sections);
 
     // A re-render (e.g. opening a linked file in a new tab) replaces the
     // article, so a hover's mouseleave may never fire — clear any stuck tooltip.
@@ -277,8 +304,19 @@
     links.forEach((link) => {
       if ((link as HTMLElement).dataset.linkBound) return;
       const href = link.getAttribute("href") ?? "";
-      // Skip anchor links (in-page navigation handled by the browser default).
-      if (!href || href.startsWith("#")) return;
+      // Anchor links are the browser's own navigation. Current engines open a
+      // closed section for it; older ones need it opened first.
+      if (href.startsWith("#")) {
+        (link as HTMLElement).dataset.linkBound = "true";
+        link.addEventListener("click", () => {
+          let id = href.slice(1);
+          try { id = decodeURIComponent(id); } catch {}
+          const target = document.getElementById(id);
+          if (target) revealInDetails(target);
+        });
+        return;
+      }
+      if (!href) return;
       (link as HTMLElement).dataset.linkBound = "true";
       link.addEventListener("click", async (e) => {
         e.preventDefault();
@@ -332,6 +370,9 @@
   bind:this={articleEl}
   class="md-content prose prose-slate dark:prose-invert max-w-none mx-auto px-8 py-8 transition-all"
   class:wrap-code={$settings.wrapCodeBlocks}
+  ontogglecapture={rememberSections}
+  class:dir-rtl={$settings.textDirection === "rtl"}
+  class:dir-ltr={$settings.textDirection === "ltr"}
   style="
     max-width: {getContentMaxWidth($settings)};
     font-size: {$settings.fontSize}px;
@@ -481,14 +522,14 @@
 
   /* Blockquotes */
   article :global(blockquote) {
-    border-left: 3px solid #0891B2;
-    padding-left: 1em;
-    margin-left: 0;
+    border-inline-start: 3px solid #0891B2;
+    padding-inline-start: 1em;
+    margin-inline-start: 0;
     color: #636366;
   }
 
   :global(html.dark) article :global(blockquote) {
-    border-left-color: rgba(8, 145, 178, 0.6);
+    border-inline-start-color: rgba(8, 145, 178, 0.6);
     color: #8e8e93;
   }
 
@@ -510,15 +551,119 @@
     border-top-color: #242426;
   }
 
+  /* Lists (#220). Each item has its own direction, so the room for its bullet
+     or number belongs to the item, not the list: on the list it stayed on the
+     left and a right-to-left item's bullet hung outside the text. And browsers
+     align an item to its list's side (`text-align: match-parent`), which left
+     right-to-left text on the left; `start` is the item's own side. */
+  article :global(ul),
+  article :global(ol) {
+    padding-inline-start: 0;
+  }
+
+  article :global(li) {
+    margin-inline-start: 1.625em;
+    text-align: start;
+  }
+
   /* Task lists */
   article :global(.task-list-item) {
     list-style: none;
-    margin-left: -1.5em;
+    margin-inline-start: 0.125em;
   }
 
+  /* The plugin renders these as disabled inputs, and Chromium paints a disabled
+     checkbox flat grey whatever `accent-color` says, so the box is drawn here. */
   article :global(.task-list-item input[type="checkbox"]) {
-    margin-right: 0.5em;
-    accent-color: #0891B2;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 1em;
+    height: 1em;
+    margin-inline-end: 0.5em;
+    vertical-align: -0.125em;
+    border: 1.5px solid #c1c1c4;
+    border-radius: 4px;
+    background-color: transparent;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 0.75em;
+    opacity: 1;
+    /* Printing leaves backgrounds out, which would print a checked box empty. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+
+  article :global(.task-list-item input[type="checkbox"]:checked) {
+    border-color: #0891B2;
+    background-color: #0891B2;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+
+  :global(html.dark) article :global(.task-list-item input[type="checkbox"]) {
+    border-color: #636366;
+  }
+
+  :global(html.dark) article :global(.task-list-item input[type="checkbox"]:checked) {
+    border-color: #0891B2;
+    background-color: #0891B2;
+  }
+
+  /* Collapsible sections */
+  article :global(details) {
+    margin: 1em 0;
+    padding: 0.5em 1em;
+    border: 1px solid #e5e5ea;
+    border-radius: 8px;
+  }
+
+  article :global(summary) {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  article :global(summary strong) {
+    font-weight: 700;
+  }
+
+  article :global(details > :nth-child(2)) {
+    margin-top: 0.75em;
+  }
+
+  article :global(details > :last-child:not(summary)) {
+    margin-bottom: 0.25em;
+  }
+
+  :global(html.dark) article :global(details) {
+    border-color: #3a3a3c;
+  }
+
+  /* Footnotes */
+  article :global(.footnote-ref a) {
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  article :global(.footnotes) {
+    font-size: 0.875em;
+    color: #636366;
+  }
+
+  :global(html.dark) article :global(.footnotes) {
+    color: #8e8e93;
+  }
+
+  article :global(hr.footnotes-sep) {
+    margin: 2.5em 0 1em;
+  }
+
+  article :global(.footnote-backref) {
+    text-decoration: none;
+  }
+
+  article :global(.footnote-item:target) {
+    background: rgba(8, 145, 178, 0.08);
+    border-radius: 4px;
   }
 
   /* Links */

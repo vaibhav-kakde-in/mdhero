@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { closeOnEscape } from "$lib/utils/dialog-escape";
   import { onMount } from "svelte";
   import { X } from "@lucide/svelte";
   import { getVersion } from "@tauri-apps/api/app";
@@ -6,6 +7,7 @@
   import { t } from "$lib/i18n";
 
   let { visible = $bindable(false) }: { visible: boolean } = $props();
+  let backdrop = $state<HTMLElement>();
   let appVersion = $state("");
 
   onMount(async () => {
@@ -19,18 +21,13 @@
   function handleBackdropClick(e: MouseEvent) {
     if (e.target === e.currentTarget) visible = false;
   }
-
-  function handleKeydown(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      visible = false;
-    }
-  }
 </script>
 
+<svelte:window onkeydowncapture={(e) => closeOnEscape(e, backdrop, () => (visible = false))} />
+
 {#if visible}
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="dialog-backdrop" onclick={handleBackdropClick} onkeydown={handleKeydown}>
+  <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+  <div class="dialog-backdrop" bind:this={backdrop} onclick={handleBackdropClick}>
     <div class="dialog">
       <div class="dialog-header">
         <h2 class="dialog-title">{$t('about.title')}</h2>

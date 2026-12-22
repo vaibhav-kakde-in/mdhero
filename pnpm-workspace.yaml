@@ -1,0 +1,11 @@
+# Settings for pnpm. Kept here rather than in package.json's "pnpm" field,
+# which newer pnpm no longer reads: there the override below was ignored, and
+# an install would have dropped it from the lockfile.
+
+overrides:
+  # DOMPurify is pinned to ~3.3.3, Mermaid's own copy included, so the tree
+  # holds one DOMPurify. 3.4 strips HTML inside <foreignObject>, where Mermaid
+  # puts diagram labels, and some diagrams (journey first) render with empty
+  # boxes. Lifting the pin is tracked in #121; re-render every diagram type
+  # before changing it. tests/unit/dompurify-pin.test.ts guards this entry.
+  dompurify: ~3.3.3

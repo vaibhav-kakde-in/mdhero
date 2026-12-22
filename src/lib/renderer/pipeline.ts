@@ -3,9 +3,11 @@ import DOMPurify from "dompurify";
 import taskLists from "markdown-it-task-lists";
 import anchor from "markdown-it-anchor";
 import texmath from "markdown-it-texmath";
+import footnote from "markdown-it-footnote";
 import katex from "katex";
 import hljs from "highlight.js/lib/core";
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { addDetails } from "./details";
 
 // Register common languages
 import javascript from "highlight.js/lib/languages/javascript";
@@ -32,6 +34,20 @@ import kotlin from "highlight.js/lib/languages/kotlin";
 import ruby from "highlight.js/lib/languages/ruby";
 import php from "highlight.js/lib/languages/php";
 import plaintext from "highlight.js/lib/languages/plaintext";
+
+/**
+ * Heading id, the way GitHub and VS Code build it, so a `[text](#id)` table of
+ * contents written for either one resolves here too. Unicode letters and digits
+ * are kept: an ASCII-only `\w` stripped every accent, so `## Suites prévues`
+ * became `suites-prvues` and its `#suites-prévues` link went nowhere.
+ */
+export function slugifyHeading(s: string): string {
+  return s
+    .toLowerCase()
+    .trim()
+    .replace(/[^\p{L}\p{M}\p{N}_\s-]/gu, "")
+    .replace(/\s/g, "-");
+}
 
 hljs.registerLanguage("javascript", javascript);
 hljs.registerLanguage("typescript", typescript);
@@ -131,6 +147,25 @@ let md: MarkdownIt | null = null;
 let initialized = false;
 
 /**
+ * Render a single newline as a line break (markdown-it `breaks`, #161), for
+ * LLM output and notes written one item per line. Off by default, which is
+ * standard Markdown: the app turns it on from the user's setting, and the
+ * Quick Look extension, which never reads settings, always renders without it.
+ * The `<br>` comes from markdown-it's own renderer, so `html: false` still
+ * escapes any `<br>` typed in the document.
+ */
+let hardBreaks = false;
+
+/** Turn hard line breaks on or off. Returns true when the value changed, so a
+ *  caller knows whether already-rendered documents need rendering again. */
+export function setHardLineBreaks(on: boolean): boolean {
+  if (on === hardBreaks) return false;
+  hardBreaks = on;
+  md?.set({ breaks: on });
+  return true;
+}
+
+/**
  * Stamp top-level block elements with `data-source-line="N"` (0-indexed line in
  * source markdown). Used by the scroll-sync logic to map view ↔ raw ↔ editor.
  */
@@ -151,6 +186,8 @@ const DIR_AUTO_BLOCKS = new Set([
   "heading_open",
   "blockquote_open",
   "list_item_open",
+  "summary_open",
+  "footnote_open",
   "td_open",
   "th_open",
 ]);
@@ -175,6 +212,22 @@ function wrapperDirection(content: string): "rtl" | "ltr" | null {
   if (content.length > DIR_WRAPPER_MAX_LEN || !DIR_WRAPPER_TAG.test(content)) return null;
   const m = content.slice(4, -1).match(DIR_WRAPPER_VALUE);
   return m ? (m[1].toLowerCase() as "rtl" | "ltr") : null;
+}
+
+/**
+ * Whether `token` is the paragraph a list item, footnote or quote starts with.
+ * It gets no `dir` of its own: `auto` looks past children that have one, so an
+ * item whose text was all in such paragraphs always came out left-to-right,
+ * with its bullet, number or bar on the wrong side (#220). Without it the
+ * container reads this paragraph's text, and the paragraph inherits the answer.
+ */
+function opensContainer(previous: { type: string } | undefined, token: { type: string }): boolean {
+  return (
+    token.type === "paragraph_open" &&
+    (previous?.type === "list_item_open" ||
+      previous?.type === "footnote_open" ||
+      previous?.type === "blockquote_open")
+  );
 }
 
 /**
@@ -228,7 +281,8 @@ function addDirPlugin(mdInstance: MarkdownIt) {
         }
       }
       if (DIR_AUTO_BLOCKS.has(token.type)) {
-        token.attrSet("dir", stack.length > 0 ? stack[stack.length - 1] : "auto");
+        if (stack.length > 0) token.attrSet("dir", stack[stack.length - 1]);
+        else if (!opensContainer(kept[kept.length - 1], token)) token.attrSet("dir", "auto");
       }
       kept.push(token);
     }
@@ -236,44 +290,60 @@ function addDirPlugin(mdInstance: MarkdownIt) {
   });
 }
 
-export async function initRenderer(): Promise<void> {
-  if (initialized) return;
+function addFootnotes(mdInstance: MarkdownIt) {
+  mdInstance.use(footnote);
+  // A bare superscript number, as GitHub shows it, rather than the plugin's `[1]`
+  // or `[1:1]` for a note cited twice.
+  mdInstance.renderer.rules.footnote_caption = (tokens, idx) => String(tokens[idx].meta.id + 1);
+  // The plugin writes the note's <li> itself and leaves out the token's
+  // attributes, so add the direction addDirPlugin gave it (auto, rtl or ltr).
+  const openNote = mdInstance.renderer.rules.footnote_open!;
+  mdInstance.renderer.rules.footnote_open = (tokens, idx, ...rest) =>
+    openNote(tokens, idx, ...rest).replace(/>$/, ` dir="${tokens[idx].attrGet("dir") ?? "auto"}">`);
+}
 
-  md = new MarkdownIt({
+/**
+ * Build the one markdown-it instance every render goes through. There used to
+ * be two copies of this setup (here and a fallback in `renderFull`), so an
+ * option added to one could silently be missing from the other.
+ */
+function buildRenderer(): MarkdownIt {
+  const instance = new MarkdownIt({
     html: false,
     linkify: true,
     typographer: true,
+    breaks: hardBreaks,
     highlight: (str, lang) => {
       if (lang && lang !== "mermaid" && hljs.getLanguage(lang)) {
         try {
           return hljs.highlight(str, { language: lang }).value;
         } catch {}
       }
-      try {
-        return hljs.highlightAuto(str).value;
-      } catch {}
+      // No language, or one with no registered grammar: shown plain, as GitHub
+      // does (#158). Returning "" lets markdown-it escape the block as text.
+      // highlightAuto guessed instead, and read prose as Rust (apostrophes as
+      // lifetimes) and short snippets as anything.
       return "";
     },
   });
 
-  md.use(texmath, {
+  instance.use(texmath, {
     engine: katex,
     delimiters: "dollars",
   });
 
-  md.use(taskLists, { enabled: false, label: true });
-  md.use(anchor, {
-    permalink: false,
-    slugify: (s: string) =>
-      s
-        .toLowerCase()
-        .trim()
-        .replace(/[^\w\s-]/g, "")
-        .replace(/\s+/g, "-"),
-  });
-  addSourceLinePlugin(md);
-  addDirPlugin(md);
+  instance.use(taskLists, { enabled: false, label: true });
+  addFootnotes(instance);
+  addDetails(instance);
+  instance.use(anchor, { permalink: false, slugify: slugifyHeading });
+  addSourceLinePlugin(instance);
+  addDirPlugin(instance);
+  return instance;
+}
 
+export async function initRenderer(): Promise<void> {
+  if (initialized) return;
+  md = buildRenderer();
   initialized = true;
 }
 
@@ -284,30 +354,7 @@ export function render(markdown: string, baseDir?: string): string {
 export function renderFull(markdown: string, baseDir?: string): RenderResult {
   if (!md) {
     // Auto-init synchronously if not yet initialized
-    md = new MarkdownIt({
-    html: false,
-    linkify: true,
-    typographer: true,
-    highlight: (str, lang) => {
-      if (lang && lang !== "mermaid" && hljs.getLanguage(lang)) {
-        try {
-          return hljs.highlight(str, { language: lang }).value;
-        } catch {}
-      }
-      try {
-        return hljs.highlightAuto(str).value;
-      } catch {}
-      return "";
-    },
-  });
-    md.use(texmath, { engine: katex, delimiters: "dollars" });
-    md.use(taskLists, { enabled: false, label: true });
-    md.use(anchor, {
-      permalink: false,
-      slugify: (s: string) => s.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/\s+/g, "-"),
-    });
-    addSourceLinePlugin(md);
-    addDirPlugin(md);
+    md = buildRenderer();
     initialized = true;
   }
 

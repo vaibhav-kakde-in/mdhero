@@ -4,6 +4,10 @@ export interface ReaderSettings {
   fontSize: number;
   lineHeight: number;
   fontFamily: "sans" | "serif" | "mono";
+  /** Base direction of the document's text (#220). Auto lets each paragraph
+   *  pick from its first letters; RTL or LTR sets it for every paragraph, for
+   *  notes like a Persian one that starts with an English word. */
+  textDirection: "auto" | "rtl" | "ltr";
   maxWidth: number;
   widthMode: "comfortable" | "wide";
   closeOnEscape: boolean;
@@ -16,8 +20,20 @@ export interface ReaderSettings {
   restoreTabsOnLaunch: boolean;
   /** Width of the table-of-contents sidebar in px (#108). */
   tocWidth: number;
+  /** Whether the table-of-contents sidebar was left open, so the toolbar button
+   *  keeps its state across launches (#178). */
+  tocOpen: boolean;
   /** Wrap long lines in rendered code blocks instead of scrolling them. */
   wrapCodeBlocks: boolean;
+  /** Render a single newline as a line break instead of joining the lines
+   *  (#161). Off is standard Markdown. */
+  hardLineBreaks: boolean;
+  /** Zen mode: only the document, without the toolbar, tabs, ToC or status
+   *  bar. Remembered across launches, and in Settings and the View menu (#216). */
+  zenMode: boolean;
+  /** Which half the live preview takes in Split mode; the editor takes the
+   *  other (#233). Right is the original layout. */
+  splitPreviewSide: "right" | "left";
   /** Ask GitHub once a day whether there is a newer release (#180). The
    *  manual "Check for Updates…" works either way. */
   autoCheckUpdates: boolean;
@@ -34,6 +50,11 @@ const STORAGE_KEY = "mdhero-settings";
 export const DEFAULT_FONT_SIZE = 17;
 export const MIN_FONT_SIZE = 10;
 export const MAX_FONT_SIZE = 32;
+/** Line spacing range of the Aa panel (#213). It went 1.4–2.0; people asked
+ *  for tighter and looser text. */
+export const MIN_LINE_HEIGHT = 1.0;
+export const MAX_LINE_HEIGHT = 3.0;
+const DEFAULT_LINE_HEIGHT = 1.7;
 
 const DEFAULT_MAX_WIDTH = 720;
 const MIN_MAX_WIDTH = 560;
@@ -79,11 +100,19 @@ function storedBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
 }
 
+/** A stored number kept within `min`..`max`, or `fallback` when it isn't a
+ *  number at all (a hand-edited entry), so the text can't load at a size or
+ *  spacing the panel can't show or reach. */
+function storedNumber(value: unknown, min: number, max: number, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? clamp(value, min, max) : fallback;
+}
+
 function loadSettings(): ReaderSettings {
   const defaults: ReaderSettings = {
     fontSize: DEFAULT_FONT_SIZE,
-    lineHeight: 1.7,
+    lineHeight: DEFAULT_LINE_HEIGHT,
     fontFamily: "sans",
+    textDirection: "auto",
     maxWidth: DEFAULT_MAX_WIDTH,
     widthMode: "comfortable",
     closeOnEscape: true,
@@ -92,7 +121,11 @@ function loadSettings(): ReaderSettings {
     autoPresentMarp: true,
     restoreTabsOnLaunch: true,
     tocWidth: DEFAULT_TOC_WIDTH,
+    tocOpen: false,
     wrapCodeBlocks: false,
+    hardLineBreaks: false,
+    zenMode: false,
+    splitPreviewSide: "right",
     autoCheckUpdates: true,
     tabsPosition: "top",
     tabsWidth: DEFAULT_TABS_WIDTH,
@@ -110,12 +143,19 @@ function loadSettings(): ReaderSettings {
         maxWidth: clamp(storedMaxWidth, MIN_MAX_WIDTH, MAX_MAX_WIDTH),
         widthMode: parsed.widthMode === "wide" ? "wide" : "comfortable",
         tocWidth: clampTocWidth(parsed.tocWidth),
+        textDirection: parsed.textDirection === "rtl" || parsed.textDirection === "ltr" ? parsed.textDirection : "auto",
+        fontSize: storedNumber(parsed.fontSize, MIN_FONT_SIZE, MAX_FONT_SIZE, defaults.fontSize),
+        lineHeight: storedNumber(parsed.lineHeight, MIN_LINE_HEIGHT, MAX_LINE_HEIGHT, defaults.lineHeight),
+        tocOpen: storedBoolean(parsed.tocOpen, defaults.tocOpen),
         closeOnEscape: storedBoolean(parsed.closeOnEscape, defaults.closeOnEscape),
         showLineNumbers: storedBoolean(parsed.showLineNumbers, defaults.showLineNumbers),
         syntaxHighlighting: storedBoolean(parsed.syntaxHighlighting, defaults.syntaxHighlighting),
         autoPresentMarp: storedBoolean(parsed.autoPresentMarp, defaults.autoPresentMarp),
         restoreTabsOnLaunch: storedBoolean(parsed.restoreTabsOnLaunch, defaults.restoreTabsOnLaunch),
         wrapCodeBlocks: storedBoolean(parsed.wrapCodeBlocks, defaults.wrapCodeBlocks),
+        hardLineBreaks: storedBoolean(parsed.hardLineBreaks, defaults.hardLineBreaks),
+        zenMode: storedBoolean(parsed.zenMode, defaults.zenMode),
+        splitPreviewSide: parsed.splitPreviewSide === "left" ? "left" : "right",
         autoCheckUpdates: storedBoolean(parsed.autoCheckUpdates, defaults.autoCheckUpdates),
         tabsPosition: parsed.tabsPosition === "side" ? "side" : "top",
         tabsWidth: clampTabsWidth(parsed.tabsWidth),

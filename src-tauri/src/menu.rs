@@ -91,6 +91,17 @@ pub fn create_menu_with_labels<R: Runtime>(
                 Some("CmdOrCtrl+Shift+V"),
             )?,
             &PredefinedMenuItem::separator(app)?,
+            // Save As (#164): writes the active tab to a file the user picks
+            // and moves the tab there. The frontend does all of it; the write
+            // still goes through write_markdown_file's extension guard.
+            &MenuItem::with_id(
+                app,
+                "save_as",
+                tr(labels, "menu.saveAs", "Save As..."),
+                true,
+                Some("CmdOrCtrl+Shift+S"),
+            )?,
+            &PredefinedMenuItem::separator(app)?,
             // Native print dialog for the rendered document (#89). Windows had
             // no way in but WebView2's own Ctrl+P, which nothing advertised.
             &MenuItem::with_id(
@@ -107,6 +118,14 @@ pub fn create_menu_with_labels<R: Runtime>(
                 tr(labels, "menu.closeTab", "Close Tab"),
                 true,
                 Some("CmdOrCtrl+W"),
+            )?,
+            // No accelerator: Cmd/Ctrl+Shift+W closes the window in most apps.
+            &MenuItem::with_id(
+                app,
+                "close_all",
+                tr(labels, "menu.closeAllTabs", "Close All Tabs"),
+                true,
+                None::<&str>,
             )?,
         ],
     )?;
@@ -158,6 +177,15 @@ pub fn create_menu_with_labels<R: Runtime>(
                 tr(labels, "menu.toggleTheme", "Toggle Theme"),
                 true,
                 Some("CmdOrCtrl+Shift+T"),
+            )?,
+            // Zen mode (#216). No accelerator: Cmd/Ctrl+Shift+F is the page's own
+            // shortcut, and a menu accelerator on the same keys could toggle twice.
+            &MenuItem::with_id(
+                app,
+                "zen",
+                tr(labels, "menu.zenMode", "Zen Mode"),
+                true,
+                None::<&str>,
             )?,
             &PredefinedMenuItem::separator(app)?,
             &PredefinedMenuItem::fullscreen(

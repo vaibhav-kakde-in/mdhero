@@ -1,18 +1,26 @@
 <script lang="ts">
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
+  import { isInClosedDetails } from "$lib/utils/details";
+  import { printPage } from "$lib/tauri/print";
   import { document as docStore } from "$lib/stores/document";
   import { tabStore, HOME_TAB_ID, type Tab } from "$lib/stores/tabs";
-  import { initRenderer, renderFull, resolveLocalPath, isMarpDoc } from "$lib/renderer/pipeline";
+  import { initRenderer, renderFull, resolveLocalPath, isMarpDoc, setHardLineBreaks } from "$lib/renderer/pipeline";
   import {
     allowAssets,
     getBaseDir,
+    isWatchablePath,
     newDocument,
     openFile,
     openFileDialog,
     openWithSystem,
     pathExists,
+    resolvePath,
     saveAsNewDocument,
     saveFile,
+    saveTabAs,
+    chooseSaveAsPath,
+    checkSaveAsTarget,
+    suggestSaveAsName,
     unwatchFile,
   } from "$lib/tauri/files";
   import { showToast } from "$lib/stores/toast";
@@ -56,7 +64,13 @@
   import { getCurrentSourceLine, scrollToSourceLine, type ViewMode } from "$lib/utils/scroll-sync";
   import { gutterHtml, gutterWidth, lineCount } from "$lib/utils/line-gutter";
   import { createWheelZoom } from "$lib/utils/wheel-zoom";
-  import { chromeTop, sideTabsWidth, SIDE_TABS_CHROME, TOP_TABS_CHROME } from "$lib/utils/layout";
+  import {
+    chromeTop,
+    chromeHeight,
+    sideTabsWidth,
+    TOOLBAR_HEIGHT,
+  } from "$lib/utils/layout";
+  import { toolbarHeight } from "$lib/stores/toolbar";
   import { saveProgress, getProgress } from "$lib/stores/readingProgress";
 
   let rendererReady = $state(false);
@@ -69,7 +83,12 @@
   let aboutVisible = $state(false);
   let customPromptVisible = $state(false);
   let customPromptSelection = $state("");
-  let zenMode = $state(false);
+  // Zen mode lives in settings so it is remembered across launches and the
+  // Settings switch, the View menu, Cmd/Ctrl+Shift+F and Esc all agree (#216).
+  let zenMode = $derived($settings.zenMode);
+  function setZen(on: boolean) {
+    if ($settings.zenMode !== on) settings.update((s) => ({ ...s, zenMode: on }));
+  }
   let rawMode = $state(false);
   let presenting = $state(false);
   // Split mode (#19): editor + live preview side by side. Both Split and Edit
@@ -202,6 +221,12 @@
     document.documentElement.style.setProperty("--toc-w", `${$settings.tocWidth}px`);
   });
 
+  // Whether the ToC sidebar is on screen, so the document leaves room for it
+  // only then (#123). TableOfContents shows when it is wanted and there are
+  // headings, and is unmounted in zen mode; these two layouts (raw and the
+  // viewer) are never the editor. Print hides it in CSS (see @media print).
+  let tocShown = $derived($tocVisible && $tocEntries.length > 0 && !zenMode);
+
   // Same for the side tabs panel, and the height of the chrome above the
   // document, which loses the tab row when the tabs move to the side (see
   // utils/layout.ts). Zen mode hides the tabs, so it takes the panel away too.
@@ -209,7 +234,57 @@
     const width = zenMode ? 0 : sideTabsWidth($settings);
     const root = document.documentElement;
     root.style.setProperty("--tabs-w", `${width}px`);
-    root.style.setProperty("--chrome-top", `${width > 0 ? SIDE_TABS_CHROME : TOP_TABS_CHROME}px`);
+    // The toolbar measures itself because it wraps to two rows on narrow
+    // windows. Zen mode unmounts it: nothing sits above the document, so
+    // panels anchored to the toolbar (search) start at the top. The chrome
+    // fallback keeps the editor's own offsets unchanged there.
+    const toolbar = zenMode ? 0 : $toolbarHeight;
+    const chrome = chromeHeight(zenMode ? TOOLBAR_HEIGHT : toolbar, width > 0);
+    root.style.setProperty("--toolbar-h", `${toolbar}px`);
+    root.style.setProperty("--chrome-top", `${chrome}px`);
+    // Where an in-page link (#heading) should land: below the chrome, or at
+    // the very top in zen mode, which removes the toolbar and tab row
+    // (scroll-margin-top in app.css).
+    root.style.setProperty("--anchor-top", `${zenMode ? 0 : chrome}px`);
+  });
+
+  /**
+   * Render every open tab again after a render setting changed (#161: hard
+   * line breaks), so the change shows in documents that are already open, not
+   * only in the next one. Only what each tab shows is replaced; its text and
+   * its unsaved edits are left alone (see tabStore.setRendered). The split
+   * preview follows by itself: setRendered replaces the active tab's object,
+   * which re-runs the preview's effect below.
+   */
+  function rerenderOpenTabs() {
+    const baseDirOf = (path: string) => (isWatchablePath(path) ? getBaseDir(path) : undefined);
+    for (const t of get(tabStore.tabs)) {
+      const r = renderFull(t.content, baseDirOf(t.filePath));
+      tabStore.setRendered(t.id, r.html, r.frontmatter, r.wordCount);
+    }
+    // The document on screen: unsaved edits are what View mode shows after
+    // leaving the editor (see switchMode), so render those when there are any.
+    const tab = tabStore.getActiveTab();
+    if (tab) {
+      const r = renderFull(tab.dirty ? tab.editContent : tab.content, baseDirOf(tab.filePath));
+      docStore.set({
+        filePath: tab.filePath,
+        fileName: tab.fileName,
+        content: tab.content,
+        renderedHtml: r.html,
+        frontmatter: r.frontmatter,
+        wordCount: r.wordCount,
+        loading: false,
+        error: null,
+      });
+    }
+  }
+
+  // Settings → "Keep single line breaks" (#161). The saved value is applied at
+  // launch in onMount, before any tab renders; this follows later changes.
+  $effect(() => {
+    const on = $settings.hardLineBreaks;
+    if (setHardLineBreaks(on)) untrack(rerenderOpenTabs);
   });
 
   // Live-render the editor content into the split preview pane, debounced so
@@ -296,19 +371,24 @@
     if (target === "editor") {
       tabStore.setEditing(activeTab.id, true);
     } else {
-      // Exiting edit mode: re-render `editContent` (in-memory) so the viewer
-      // shows the latest unsaved changes immediately. The dirty indicator
-      // continues to mark that the changes aren't on disk yet.
-      if (activeTab.isEditing && activeTab.dirty) {
+      // Exiting edit mode: re-render so the viewer shows what was just edited.
+      // With unsaved changes that is `editContent` (in-memory), and the dirty
+      // indicator keeps marking that it isn't on disk yet. Without them it is
+      // the file's own text: edits that went back to exactly what is saved
+      // (typing then deleting, undo, a formatting shortcut pressed twice) make
+      // the tab clean again, and skipping the render left the viewer showing
+      // the last unsaved preview.
+      if (activeTab.isEditing) {
         const baseDir = getBaseDir(activeTab.filePath);
-        const result = renderFull(activeTab.editContent, baseDir);
+        const source = activeTab.dirty ? activeTab.editContent : activeTab.content;
+        const result = renderFull(source, baseDir);
         // Fire-and-forget: referenced images were almost always allowed at open;
         // a brand-new external image typed mid-edit self-heals on the next
         // render/reload. Not worth making this sync path async (#31).
         allowAssets(result.assetPaths, activeTab.filePath);
         // Update the rendered HTML in the docStore so the viewer reflects
-        // the unsaved edits. We do NOT call tabStore.updateTabContent or
-        // markSaved — the source on disk is unchanged, dirty stays true.
+        // what was edited. We do NOT call tabStore.updateTabContent or
+        // markSaved — the source on disk is unchanged, and dirty stays as it is.
         docStore.set({
           filePath: activeTab.filePath,
           fileName: activeTab.fileName,
@@ -363,35 +443,81 @@
         }
         await saveFile(tab.filePath, tab.editContent);
       }
-      const baseDir = getBaseDir(targetPath);
-      const result = renderFull(tab.editContent, baseDir);
-      await allowAssets(result.assetPaths, targetPath);
-      tabStore.markSaved(tab.id);
-      tabStore.updateTabContent(
-        targetPath,
-        tab.editContent,
-        result.html,
-        result.frontmatter,
-        result.wordCount
-      );
-      // Sync docStore so the rendered view reflects the saved content immediately
-      // when the user toggles out of edit mode (the tab-sync $effect only fires on
-      // active-tab change, not on content updates of the same tab).
-      docStore.set({
-        filePath: targetPath,
-        fileName: targetName,
-        content: tab.editContent,
-        renderedHtml: result.html,
-        frontmatter: result.frontmatter,
-        wordCount: result.wordCount,
-        loading: false,
-        error: null,
-      });
+      await finishSave(tab, targetPath, targetName);
       return true;
     } catch (err) {
       console.error("Save failed:", err);
       alert(translate("page.saveFailed", { err: String(err) }));
       return false;
+    }
+  }
+
+  /** After a write: mark the tab saved and re-render it from its (possibly new)
+   *  location, so relative images resolve against the folder it now lives in. */
+  async function finishSave(tab: Tab, targetPath: string, targetName: string): Promise<void> {
+    const baseDir = getBaseDir(targetPath);
+    const result = renderFull(tab.editContent, baseDir);
+    await allowAssets(result.assetPaths, targetPath);
+    tabStore.markSaved(tab.id);
+    tabStore.updateTabContent(
+      targetPath,
+      tab.editContent,
+      result.html,
+      result.frontmatter,
+      result.wordCount
+    );
+    // Sync docStore so the rendered view reflects the saved content immediately
+    // when the user toggles out of edit mode (the tab-sync $effect only fires on
+    // active-tab change, not on content updates of the same tab).
+    docStore.set({
+      filePath: targetPath,
+      fileName: targetName,
+      content: tab.editContent,
+      renderedHtml: result.html,
+      frontmatter: result.frontmatter,
+      wordCount: result.wordCount,
+      loading: false,
+      error: null,
+    });
+  }
+
+  /** One Save As at a time: the menu accelerator and the keydown fallback can
+   *  both see the same keystroke, and two dialogs must never be open at once. */
+  let saveAsInFlight = false;
+
+  /**
+   * File → Save As… (Cmd/Ctrl+Shift+S, #164). Writes the tab's current text,
+   * saved or not, to a file the user picks and moves the tab there. The old
+   * file is not touched. Returns true when something was written.
+   */
+  async function handleSaveAs(tab: Tab): Promise<boolean> {
+    if (saveAsInFlight) return false;
+    saveAsInFlight = true;
+    try {
+      const onDisk = !/^(new|paste|url):\/\//.test(tab.filePath);
+      const picked = await chooseSaveAsPath(onDisk ? tab.filePath : suggestSaveAsName(tab.fileName));
+      if (!picked) return false; // cancelled: nothing changes
+      const chosen = await resolvePath(picked).catch(() => picked);
+      const others = $tabs.filter((t) => t.id !== tab.id).map((t) => t.filePath);
+      const check = checkSaveAsTarget(chosen, onDisk ? tab.filePath : null, others);
+      if (check === "same-file") return await handleSave(tab);
+      if (check === "not-text") {
+        alert(translate("files.saveAsNotText", { name: basename(chosen) }));
+        return false;
+      }
+      if (check === "open-in-other-tab") {
+        alert(translate("files.saveAsOpenElsewhere", { name: basename(chosen) }));
+        return false;
+      }
+      const bound = await saveTabAs(tab.id, tab.filePath, chosen, tab.editContent);
+      await finishSave(tab, bound, basename(bound));
+      return true;
+    } catch (err) {
+      console.error("Save As failed:", err);
+      alert(translate("page.saveFailed", { err: String(err) }));
+      return false;
+    } finally {
+      saveAsInFlight = false;
     }
   }
 
@@ -551,11 +677,9 @@
     if (!$docStore.renderedHtml || activeTab?.isEditing) return;
     printInFlight = true;
     try {
-      window.print();
+      printPage();
     } finally {
-      // window.print() is modal on every platform we ship, so by the time it
-      // returns the dialog has been dismissed; a short hold covers the
-      // menu+keydown pair arriving back to back.
+      // A short hold covers the menu+keydown pair arriving back to back.
       setTimeout(() => { printInFlight = false; }, 300);
     }
   }
@@ -569,6 +693,23 @@
       if (t) await handleCloseTab(t.id);
     } finally {
       closeInFlight = false;
+    }
+  }
+
+  // Close several tabs one after the other (#127): the tab menu's Close Other
+  // Tabs / Tabs to the Right / All Tabs, and File > Close All Tabs. Each goes
+  // through handleCloseTab, so a tab with unsaved changes asks first, and the
+  // first Cancel (or failed save) stops there, leaving the rest open.
+  let closeManyInFlight = false;
+  async function closeTabs(ids: string[]) {
+    if (closeManyInFlight) return;
+    closeManyInFlight = true;
+    try {
+      for (const id of ids) {
+        if (!(await handleCloseTab(id))) break;
+      }
+    } finally {
+      closeManyInFlight = false;
     }
   }
 
@@ -590,6 +731,9 @@
   }
 
   onMount(() => {
+    // Before the first render: restored tabs and launch files must come up
+    // with the user's line-break setting, not be rendered twice (#161).
+    setHardLineBreaks(get(settings).hardLineBreaks);
     initRenderer();
     rendererReady = true;
 
@@ -632,11 +776,18 @@
     (window as any).__mdhero_close_tab = () => {
       void closeActiveTab();
     };
+    (window as any).__mdhero_close_all_tabs = () => {
+      void closeTabs($tabs.map((t) => t.id));
+    };
     (window as any).__mdhero_print = () => {
       printDocument();
     };
+    // File > Save As… (Cmd/Ctrl+Shift+S, #164).
+    (window as any).__mdhero_save_as = () => {
+      if (activeTab) void handleSaveAs(activeTab);
+    };
     (window as any).__mdhero_zen = () => {
-      zenMode = !zenMode;
+      setZen(!zenMode);
     };
     (window as any).__mdhero_about = () => {
       aboutVisible = true;
@@ -855,7 +1006,8 @@
   }
 
   function jumpToHeading(direction: "prev" | "next") {
-    const headings = document.querySelectorAll("article h1[id], article h2[id], article h3[id], article h4[id], article h5[id], article h6[id]");
+    const headings = [...document.querySelectorAll("article h1[id], article h2[id], article h3[id], article h4[id], article h5[id], article h6[id]")]
+      .filter((h) => !isInClosedDetails(h));
     if (headings.length === 0) return;
     const offset = chromeTop() + 5;
     const scrollY = window.scrollY + offset;
@@ -970,6 +1122,15 @@
       return;
     }
 
+    // Cmd+Shift+S Save As (#164). The File menu carries the same accelerator
+    // and normally consumes the key first; this covers the webview having
+    // focus without the menu seeing it. handleSaveAs ignores a second trigger.
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      if (activeTab) void handleSaveAs(activeTab);
+      return;
+    }
+
     // Cmd+S save (works whenever the active tab has unsaved changes,
     // even from reader mode after toggling out of edit)
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === "s") {
@@ -987,8 +1148,11 @@
       return;
     }
 
-    // Cmd+T new document (blank tab, opens in the editor — #63)
-    if ((e.metaKey || e.ctrlKey) && e.key === "t") {
+    // Cmd+T new document (blank tab, opens in the editor — #63). Not with
+    // Shift: Cmd+Shift+T is View → Toggle Theme, and with Cmd held macOS
+    // reports it as "t", so without the check it opened a tab and swallowed
+    // the key before the menu saw it.
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === "t") {
       e.preventDefault();
       newDocument();
       return;
@@ -1016,15 +1180,18 @@
       printDocument();
       return;
     }
-    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "f") {
+    // Lower-cased: with Shift held, Chromium-based web views (WebView2 on
+    // Windows) report "F"; macOS WebKit reports "f" while Cmd is down. Only
+    // matching "f" left the zen shortcut dead outside macOS (#216).
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "f") {
       e.preventDefault();
-      zenMode = !zenMode;
+      setZen(!zenMode);
       return;
     }
 
     // Escape — close panels, then optionally close-tab-on-ESC
     if (e.key === "Escape") {
-      if (zenMode) { zenMode = false; return; }
+      if (zenMode) { setZen(false); return; }
 
       // Exit the Marp slideshow before any modal/close-tab handling (#44).
       if (presenting) { presenting = false; return; }
@@ -1156,7 +1323,6 @@
         loading: false,
         error: null,
       });
-      tocVisible.set(false);
       tocEntries.set([]);
       getCurrentWindow().setTitle("MDHero").catch(() => {});
       return;
@@ -1217,7 +1383,7 @@
       presenting={presenting}
       onTogglePresent={togglePresent}
     />
-    <TabBar onCloseTab={handleCloseTab} />
+    <TabBar onCloseTab={handleCloseTab} onCloseTabs={closeTabs} />
   {/if}
   <DropZone />
   {#if !zenMode && !activeTab?.isEditing}
@@ -1271,15 +1437,17 @@
           value={activeTab.editContent}
           onChange={(v) => tabStore.updateEditContent(activeTab!.id, v)}
           historyKey={activeTab.id}
+          diskRevision={activeTab.diskRevision ?? 0}
           fontSize={$settings.fontSize}
           lineHeight={$settings.lineHeight}
           maxWidth="100%"
           showLineNumbers={$settings.showLineNumbers}
           syntaxHighlighting={$settings.syntaxHighlighting}
           split
+          previewLeft={$settings.splitPreviewSide === "left"}
         />
       {/key}
-      <main class="split-preview">
+      <main class="split-preview" class:left={$settings.splitPreviewSide === "left"}>
         <MarkdownRenderer
           html={splitPreviewHtml}
           onImageClick={(src, all, idx) => { lightboxImages = all; lightboxIndex = idx; lightboxVisible = true; }}
@@ -1293,6 +1461,7 @@
           value={activeTab.editContent}
           onChange={(v) => tabStore.updateEditContent(activeTab!.id, v)}
           historyKey={activeTab.id}
+          diskRevision={activeTab.diskRevision ?? 0}
           fontSize={$settings.fontSize}
           lineHeight={$settings.lineHeight}
           maxWidth={contentMaxWidth}
@@ -1301,7 +1470,7 @@
         />
       {/key}
     {:else if rawMode}
-      <main class="content-main" class:toc-spaced={$tocVisible && $tocEntries.length > 0}>
+      <main class="content-main" class:toc-spaced={tocShown}>
         <div
           class="raw-stack"
           class:with-gutter={rawGutterOn}
@@ -1326,7 +1495,7 @@
         </div>
       </main>
     {:else}
-      <main class="content-main" class:toc-spaced={$tocVisible && $tocEntries.length > 0}>
+      <main class="content-main" class:toc-spaced={tocShown}>
         <FrontmatterBar />
         <MarkdownRenderer
           html={$docStore.renderedHtml}
@@ -1414,6 +1583,13 @@
     padding-bottom: 4rem;
     z-index: 1;
     background: #fafafa;
+  }
+
+  /* The preview on the left instead (#233): the editor takes the right half
+     (Editor.svelte, `previewLeft`). */
+  .split-preview.left {
+    left: var(--tabs-w, 0px);
+    right: calc((100% - var(--tabs-w, 0px)) / 2);
   }
 
   :global(html.dark) .split-preview {
@@ -1544,6 +1720,12 @@
   @media print {
     .raw-source {
       border: none !important;
+    }
+    /* The ToC sidebar and the side tabs aren't printed, so neither is the room
+       left for them. */
+    .content-main.toc-spaced,
+    .doc-area {
+      padding-left: 0;
     }
   }
 </style>

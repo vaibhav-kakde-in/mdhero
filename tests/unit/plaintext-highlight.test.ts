@@ -25,3 +25,31 @@ describe("plain-text code fences", () => {
     expect(html).toContain("hljs-string");
   });
 });
+
+// #158: a fence with no language, or one no grammar is registered for, went to
+// highlightAuto, which read prose as Rust (apostrophes as lifetimes). Shown
+// plain now, as GitHub does.
+describe("fences with no language or an unknown one", () => {
+  const FR = "Bonjour Eric, j'ai relu la maquette : l'écran 2 n'affiche pas le détail par BU.";
+  const EN = "Hi Eric, I've read the draft. It's fine, but we don't ship it this week.";
+
+  for (const [label, fence] of [["no language", "```"], ["an unknown language", "```klingon"]] as const) {
+    it(`leaves prose in a fence with ${label} uncoloured`, () => {
+      for (const prose of [FR, EN]) {
+        const html = render(fence + "\n" + prose + "\n```");
+        expect(html).not.toContain("hljs-");
+        expect(html).toContain(prose); // shown exactly as written
+      }
+    });
+  }
+
+  it("still escapes what it shows", () => {
+    const html = render("```\n<img src=x onerror=alert(1)> & <b>bold</b>\n```");
+    expect(html).toContain("&lt;img src=x onerror=alert(1)&gt; &amp; &lt;b&gt;bold&lt;/b&gt;");
+    expect(html).not.toContain("<img");
+  });
+
+  it("keeps highlighting a block in a known language", () => {
+    expect(render("```python\ndef f(x):\n    return 'y'\n```")).toContain("hljs-");
+  });
+});

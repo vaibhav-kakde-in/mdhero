@@ -22,8 +22,11 @@ const BOOLEANS = [
   ["syntaxHighlighting", true],
   ["autoPresentMarp", true],
   ["restoreTabsOnLaunch", true],
+  ["tocOpen", false],
   ["wrapCodeBlocks", false],
   ["autoCheckUpdates", true],
+  ["hardLineBreaks", false],
+  ["zenMode", false],
 ] as const;
 
 describe.each(BOOLEANS)("the stored %s setting", (key, fallback) => {

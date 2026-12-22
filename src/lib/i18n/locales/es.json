@@ -59,7 +59,9 @@
     "pdfTitle": "Exportar PDF",
     "settings": "Configuración ({mod}+,)",
     "settingsAria": "Configuración",
-    "theme": "Cambiar tema"
+    "more": "Más",
+    "copyAsRichText": "Copiar como texto enriquecido",
+    "copyAsMarkdown": "Copiar como Markdown"
   },
   "statusbar": {
     "words": {
@@ -83,6 +85,9 @@
     "copyFileName": "Copiar nombre del archivo",
     "openFileLocation": "Abrir ubicación del archivo",
     "openFileLocationFailed": "Error",
+    "closeOtherTabs": "Cerrar otras pestañas",
+    "closeTabsToRight": "Cerrar pestañas a la derecha",
+    "closeTabsBelow": "Cerrar pestañas de abajo",
     "showTabsSide": "Mostrar pestañas al lado",
     "showTabsTop": "Mostrar pestañas arriba",
     "showTabsSideTitle": "Mostrar pestañas al lado",
@@ -129,7 +134,8 @@
     "zoomIn": "Acercar",
     "footerBrowse": "examinar",
     "footerPaste": "pegar",
-    "footerNewTab": "nueva pestaña"
+    "footerNewTab": "nueva pestaña",
+    "showMore": "Mostrar más"
   },
   "openDialog": {
     "title": "Abrir",
@@ -192,6 +198,10 @@
     "fontSans": "Sans",
     "fontSerif": "Serif",
     "fontMono": "Mono",
+    "textDirection": "Dirección del texto",
+    "dirAuto": "Auto",
+    "dirRtl": "RTL",
+    "dirLtr": "LTR",
     "textSize": "Tamaño del texto",
     "lineSpacing": "Interlineado",
     "longCodeLines": "Líneas de código largas",
@@ -214,6 +224,11 @@
   "settings": {
     "title": "Configuración",
     "behavior": "Comportamiento",
+    "theme": "Tema",
+    "themeHint": "Seguir el sistema o usar siempre el tema claro u oscuro.",
+    "themeSystem": "Sistema",
+    "themeLight": "Claro",
+    "themeDark": "Oscuro",
     "closeOnEscape": "Cerrar con Escape",
     "closeOnEscapeHint": "Pulsa ESC para cerrar la pestaña actual. La aplicación se cierra tras la última pestaña.",
     "restoreTabs": "Restaurar pestañas al iniciar",
@@ -224,6 +239,10 @@
     "tabsOnSideHint": "Mostrar los archivos abiertos en un panel redimensionable a la izquierda en lugar de en una fila en la parte superior.",
     "autoPresentMarp": "Presentar automáticamente las diapositivas Marp",
     "autoPresentMarpHint": "Abrir documentos con {code} en el frontmatter como presentación.",
+    "hardLineBreaks": "Mantener los saltos de línea simples",
+    "hardLineBreaksHint": "Empieza una línea nueva donde la empieza el texto, como en las apps de chat y los comentarios de GitHub. Si está desactivado, las líneas seguidas se unen en un solo párrafo (Markdown estándar).",
+    "zenMode": "Modo zen",
+    "zenModeHint": "Mostrar solo el documento, sin barra de herramientas, pestañas ni barra de estado. Sal con {mod}+Mayús+F o Esc.",
     "autoCheckUpdates": "Buscar actualizaciones automáticamente",
     "autoCheckUpdatesHint": "Una vez al día, preguntar a GitHub si hay una versión más reciente. No se envía nada sobre ti.",
     "editor": "Editor",
@@ -231,6 +250,10 @@
     "lineNumbersHint": "Mostrar la numeración de líneas en el editor.",
     "syntaxHighlighting": "Resaltado de sintaxis",
     "syntaxHighlightingHint": "Colorear títulos, enlaces, énfasis, listas y código en el editor.",
+    "splitPreviewSide": "Lado de la vista previa en Dividida",
+    "splitPreviewSideHint": "Qué mitad de la ventana ocupa la vista previa en el modo Dividida. El editor ocupa la otra mitad.",
+    "splitPreviewRight": "Derecha",
+    "splitPreviewLeft": "Izquierda",
     "aiLookup": "Búsqueda IA",
     "aiLookupHint": "Haz clic derecho en el texto seleccionado del visor para enviarlo a una herramienta de IA. Gestiona proveedores y mensajes guardados abajo.",
     "language": "Idioma",
@@ -338,10 +361,13 @@
     "quit": "Salir de MDHero",
     "open": "Abrir...",
     "pasteMarkdown": "Pegar Markdown...",
+    "saveAs": "Guardar como...",
     "print": "Imprimir...",
     "closeTab": "Cerrar pestaña",
+    "closeAllTabs": "Cerrar todas las pestañas",
     "find": "Buscar...",
     "toggleTheme": "Cambiar tema",
+    "zenMode": "Modo zen",
     "undo": "Deshacer",
     "redo": "Rehacer",
     "cut": "Cortar",
@@ -354,6 +380,8 @@
   },
   "files": {
     "openFailed": "No se pudo abrir el archivo: {err}",
-    "untitled": "Sin título"
+    "untitled": "Sin título",
+    "saveAsNotText": "MDHero solo puede guardar archivos Markdown o de texto. Añade .md al final de «{name}» e inténtalo de nuevo.",
+    "saveAsOpenElsewhere": "«{name}» ya está abierto en otra pestaña. Cierra primero esa pestaña o elige otro nombre."
   }
 }

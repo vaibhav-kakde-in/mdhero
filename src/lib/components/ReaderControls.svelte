@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { settings } from "$lib/stores/settings";
+  import { settings, MIN_FONT_SIZE, MAX_FONT_SIZE, MIN_LINE_HEIGHT, MAX_LINE_HEIGHT } from "$lib/stores/settings";
   import { t, type MessageKey } from "$lib/i18n";
 
   let { visible = false }: { visible: boolean } = $props();
@@ -32,14 +32,29 @@
     </div>
 
     <div class="rc-group">
+      <span class="rc-label">{$t('reader.textDirection')}</span>
+      <div class="rc-segmented">
+        {#each [["auto", "reader.dirAuto"], ["rtl", "reader.dirRtl"], ["ltr", "reader.dirLtr"]] as [dir, key]}
+          <button
+            onclick={() => settings.update((s) => ({ ...s, textDirection: dir as "auto" | "rtl" | "ltr" }))}
+            class="rc-seg-btn"
+            class:active={$settings.textDirection === dir}
+          >
+            {$t(key as MessageKey)}
+          </button>
+        {/each}
+      </div>
+    </div>
+
+    <div class="rc-group">
       <div class="rc-label-row">
         <span class="rc-label">{$t('reader.textSize')}</span>
         <span class="rc-value">{$settings.fontSize}px</span>
       </div>
       <input
         type="range"
-        min="14"
-        max="24"
+        min={MIN_FONT_SIZE}
+        max={MAX_FONT_SIZE}
         step="1"
         value={$settings.fontSize}
         oninput={(e) => settings.update((s) => ({ ...s, fontSize: parseInt(e.currentTarget.value) }))}
@@ -54,8 +69,8 @@
       </div>
       <input
         type="range"
-        min="1.4"
-        max="2.0"
+        min={MIN_LINE_HEIGHT}
+        max={MAX_LINE_HEIGHT}
         step="0.1"
         value={$settings.lineHeight}
         oninput={(e) => settings.update((s) => ({ ...s, lineHeight: parseFloat(e.currentTarget.value) }))}
@@ -126,7 +141,7 @@
   .rc-panel {
     position: fixed;
     right: 12px;
-    top: 44px;
+    top: var(--toolbar-h, 44px);
     width: 240px;
     background: white;
     border: 1px solid #e5e5ea;

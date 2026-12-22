@@ -59,7 +59,9 @@
     "pdfTitle": "Export PDF",
     "settings": "Settings ({mod}+,)",
     "settingsAria": "Settings",
-    "theme": "Toggle theme"
+    "more": "More",
+    "copyAsRichText": "Copy as Rich Text",
+    "copyAsMarkdown": "Copy as Markdown"
   },
   "statusbar": {
     "words": {
@@ -83,6 +85,9 @@
     "copyFileName": "Copy File Name",
     "openFileLocation": "Open File Location",
     "openFileLocationFailed": "Failed",
+    "closeOtherTabs": "Close Other Tabs",
+    "closeTabsToRight": "Close Tabs to the Right",
+    "closeTabsBelow": "Close Tabs Below",
     "showTabsSide": "Show Tabs on the Side",
     "showTabsTop": "Show Tabs at the Top",
     "showTabsSideTitle": "Show tabs on the side",
@@ -129,7 +134,8 @@
     "zoomIn": "Zoom in",
     "footerBrowse": "browse",
     "footerPaste": "paste",
-    "footerNewTab": "new tab"
+    "footerNewTab": "new tab",
+    "showMore": "Show more"
   },
   "openDialog": {
     "title": "Open",
@@ -192,6 +198,10 @@
     "fontSans": "Sans",
     "fontSerif": "Serif",
     "fontMono": "Mono",
+    "textDirection": "Text direction",
+    "dirAuto": "Auto",
+    "dirRtl": "RTL",
+    "dirLtr": "LTR",
     "textSize": "Text size",
     "lineSpacing": "Line spacing",
     "longCodeLines": "Long code lines",
@@ -214,6 +224,11 @@
   "settings": {
     "title": "Settings",
     "behavior": "Behavior",
+    "theme": "Theme",
+    "themeHint": "Follow the system, or always use light or dark.",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
     "closeOnEscape": "Close on Escape",
     "closeOnEscapeHint": "Press ESC to close the current tab. App quits after the last tab.",
     "restoreTabs": "Restore tabs on launch",
@@ -224,6 +239,10 @@
     "tabsOnSideHint": "Show open files in a resizable panel on the left instead of a row across the top.",
     "autoPresentMarp": "Auto-present Marp decks",
     "autoPresentMarpHint": "Open documents with {code} frontmatter as a slideshow.",
+    "hardLineBreaks": "Keep single line breaks",
+    "hardLineBreaksHint": "Start a new line wherever the text does, as chat apps and GitHub comments do. When off, lines next to each other join into one paragraph (standard Markdown).",
+    "zenMode": "Zen mode",
+    "zenModeHint": "Show only the document, without the toolbar, tabs or status bar. {mod}+Shift+F or Esc to leave.",
     "autoCheckUpdates": "Check for updates automatically",
     "autoCheckUpdatesHint": "Once a day, ask GitHub whether there is a newer release. Nothing about you is sent.",
     "editor": "Editor",
@@ -231,6 +250,10 @@
     "lineNumbersHint": "Show a line-number gutter in the editor.",
     "syntaxHighlighting": "Syntax highlighting",
     "syntaxHighlightingHint": "Color headings, links, emphasis, lists and code in the editor.",
+    "splitPreviewSide": "Preview side in Split",
+    "splitPreviewSideHint": "Which half of the window the live preview takes in Split mode. The editor takes the other half.",
+    "splitPreviewRight": "Right",
+    "splitPreviewLeft": "Left",
     "aiLookup": "AI Lookup",
     "aiLookupHint": "Right-click selected text in the viewer to send it to an AI tool. Manage providers and saved prompts below.",
     "language": "Language",
@@ -338,10 +361,13 @@
     "quit": "Quit MDHero",
     "open": "Open...",
     "pasteMarkdown": "Paste Markdown...",
+    "saveAs": "Save As...",
     "print": "Print...",
     "closeTab": "Close Tab",
+    "closeAllTabs": "Close All Tabs",
     "find": "Find...",
     "toggleTheme": "Toggle Theme",
+    "zenMode": "Zen Mode",
     "undo": "Undo",
     "redo": "Redo",
     "cut": "Cut",
@@ -354,6 +380,8 @@
   },
   "files": {
     "openFailed": "Failed to open file: {err}",
-    "untitled": "Untitled"
+    "untitled": "Untitled",
+    "saveAsNotText": "MDHero can only save Markdown or text files. Add .md to the end of \"{name}\" and try again.",
+    "saveAsOpenElsewhere": "\"{name}\" is already open in another tab. Close that tab first, or choose a different name."
   }
 }

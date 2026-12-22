@@ -59,7 +59,9 @@
     "pdfTitle": "Als PDF exportieren",
     "settings": "Einstellungen ({mod}+,)",
     "settingsAria": "Einstellungen",
-    "theme": "Design umschalten"
+    "more": "Mehr",
+    "copyAsRichText": "Als Rich Text kopieren",
+    "copyAsMarkdown": "Als Markdown kopieren"
   },
   "statusbar": {
     "words": {
@@ -83,6 +85,9 @@
     "copyFileName": "Dateinamen kopieren",
     "openFileLocation": "Dateispeicherort öffnen",
     "openFileLocationFailed": "Fehlgeschlagen",
+    "closeOtherTabs": "Andere Tabs schließen",
+    "closeTabsToRight": "Tabs rechts schließen",
+    "closeTabsBelow": "Tabs darunter schließen",
     "showTabsSide": "Tabs seitlich anzeigen",
     "showTabsTop": "Tabs oben anzeigen",
     "showTabsSideTitle": "Tabs seitlich anzeigen",
@@ -129,7 +134,8 @@
     "zoomIn": "Vergrößern",
     "footerBrowse": "durchsuchen",
     "footerPaste": "einfügen",
-    "footerNewTab": "neuer Tab"
+    "footerNewTab": "neuer Tab",
+    "showMore": "Mehr anzeigen"
   },
   "openDialog": {
     "title": "Öffnen",
@@ -192,6 +198,10 @@
     "fontSans": "Sans",
     "fontSerif": "Serif",
     "fontMono": "Mono",
+    "textDirection": "Textrichtung",
+    "dirAuto": "Auto",
+    "dirRtl": "RTL",
+    "dirLtr": "LTR",
     "textSize": "Textgröße",
     "lineSpacing": "Zeilenabstand",
     "longCodeLines": "Lange Codezeilen",
@@ -214,6 +224,11 @@
   "settings": {
     "title": "Einstellungen",
     "behavior": "Verhalten",
+    "theme": "Design",
+    "themeHint": "Dem System folgen oder immer Hell bzw. Dunkel verwenden.",
+    "themeSystem": "System",
+    "themeLight": "Hell",
+    "themeDark": "Dunkel",
     "closeOnEscape": "Mit Esc schließen",
     "closeOnEscapeHint": "Drücken Sie Esc, um den aktuellen Tab zu schließen. Die App beendet sich nach dem letzten Tab.",
     "restoreTabs": "Tabs beim Start wiederherstellen",
@@ -224,6 +239,10 @@
     "tabsOnSideHint": "Geöffnete Dateien in einem anpassbaren Bereich links statt in einer Leiste oben anzeigen.",
     "autoPresentMarp": "Marp-Deck automatisch präsentieren",
     "autoPresentMarpHint": "Dokumente mit {code} im Frontmatter als Slideshow öffnen.",
+    "hardLineBreaks": "Einzelne Zeilenumbrüche beibehalten",
+    "hardLineBreaksHint": "Beginnt überall dort eine neue Zeile, wo der Text umbricht, wie in Chat-Apps und GitHub-Kommentaren. Wenn ausgeschaltet, werden aufeinanderfolgende Zeilen zu einem Absatz zusammengefügt (Standard-Markdown).",
+    "zenMode": "Zen-Modus",
+    "zenModeHint": "Nur das Dokument zeigen, ohne Symbolleiste, Tabs und Statusleiste. Beenden mit {mod}+Umschalt+F oder Esc.",
     "autoCheckUpdates": "Automatisch nach Updates suchen",
     "autoCheckUpdatesHint": "Einmal am Tag bei GitHub nachfragen, ob es eine neuere Version gibt. Dabei wird nichts über Sie gesendet.",
     "editor": "Editor",
@@ -231,6 +250,10 @@
     "lineNumbersHint": "Zeilennummernleiste im Editor anzeigen.",
     "syntaxHighlighting": "Syntaxhervorhebung",
     "syntaxHighlightingHint": "Überschriften, Links, Hervorhebungen, Listen und Code im Editor einfärben.",
+    "splitPreviewSide": "Vorschau-Seite beim Teilen",
+    "splitPreviewSideHint": "Welche Fensterhälfte die Live-Vorschau im Modus Teilen einnimmt. Der Editor nimmt die andere Hälfte.",
+    "splitPreviewRight": "Rechts",
+    "splitPreviewLeft": "Links",
     "aiLookup": "KI-Nachschlage",
     "aiLookupHint": "Klicken Sie im Viewer mit der rechten Maustaste auf markierten Text, um ihn an ein KI-Tool zu senden. Verwalten Sie Anbieter und gespeicherte Prompts unten.",
     "language": "Sprache",
@@ -338,10 +361,13 @@
     "quit": "MDHero beenden",
     "open": "Öffnen...",
     "pasteMarkdown": "Markdown einfügen...",
+    "saveAs": "Speichern unter...",
     "print": "Drucken...",
     "closeTab": "Tab schließen",
+    "closeAllTabs": "Alle Tabs schließen",
     "find": "Suchen...",
     "toggleTheme": "Design wechseln",
+    "zenMode": "Zen-Modus",
     "undo": "Widerrufen",
     "redo": "Wiederholen",
     "cut": "Ausschneiden",
@@ -354,6 +380,8 @@
   },
   "files": {
     "openFailed": "Datei konnte nicht geöffnet werden: {err}",
-    "untitled": "Unbenannt"
+    "untitled": "Unbenannt",
+    "saveAsNotText": "MDHero kann nur Markdown- oder Textdateien speichern. Hängen Sie .md an „{name}“ an und versuchen Sie es erneut.",
+    "saveAsOpenElsewhere": "„{name}“ ist bereits in einem anderen Tab geöffnet. Schließen Sie zuerst diesen Tab oder wählen Sie einen anderen Namen."
   }
 }
