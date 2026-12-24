@@ -167,6 +167,19 @@
 
           <label class="setting-row">
             <div class="setting-text">
+              <span class="setting-label">{$t('settings.clickableTasks')}</span>
+              <span class="setting-hint">{$t('settings.clickableTasksHint')}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={$settings.clickableTasks}
+              onchange={(e) => settings.update((s) => ({ ...s, clickableTasks: e.currentTarget.checked }))}
+              class="setting-switch"
+            />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
               <span class="setting-label">{$t('settings.zenMode')}</span>
               <span class="setting-hint">{$t('settings.zenModeHint', { mod: MOD })}</span>
             </div>

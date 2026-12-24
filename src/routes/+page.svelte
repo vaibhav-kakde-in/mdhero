@@ -14,6 +14,8 @@
     openFileDialog,
     openWithSystem,
     pathExists,
+    readMarkdownFile,
+    reloadFile,
     resolvePath,
     saveAsNewDocument,
     saveFile,
@@ -25,6 +27,7 @@
   } from "$lib/tauri/files";
   import { showToast } from "$lib/stores/toast";
   import { basename } from "$lib/utils/path";
+  import { toggleTaskLine } from "$lib/utils/task-toggle";
   import { promptOverwrite, promptUnsaved } from "$lib/utils/unsaved-prompt";
   import { settings, getContentMaxWidth, stepFontSize, DEFAULT_FONT_SIZE } from "$lib/stores/settings";
   import { initFileWatcher, stopFileWatcher } from "$lib/tauri/watcher";
@@ -205,6 +208,7 @@
     && !activeTab.filePath.startsWith("paste://")
     && !activeTab.filePath.startsWith("url://")
   );
+  let tasksClickable = $derived($settings.clickableTasks && canEditActive);
   let currentMode = $derived<ViewMode>(
     activeTab?.isEditing ? "editor" : rawMode ? "raw" : "viewer"
   );
@@ -479,6 +483,62 @@
       loading: false,
       error: null,
     });
+  }
+
+  /** One checkbox click at a time: the next one must start from the text the
+   *  previous one saved. */
+  let taskToggleBusy = false;
+
+  /**
+   * A task's checkbox was clicked in View mode. Only the character between its
+   * brackets changes (see utils/task-toggle). When the page shows unsaved
+   * edits, the click changes those, and they stay unsaved. Otherwise the file
+   * is saved at once, unless it is no longer the text on screen: then it is
+   * reloaded instead, and nothing is written.
+   */
+  async function handleTaskToggle(line: number, checked: boolean) {
+    const tab = tabStore.getActiveTab();
+    if (!tab || tab.isEditing || taskToggleBusy) return;
+
+    if (tab.dirty || tab.filePath.startsWith("new://")) {
+      const baseDir = getBaseDir(tab.filePath);
+      const showEdits = (text: string) => {
+        const result = renderFull(text, baseDir);
+        docStore.update((d) => ({ ...d, renderedHtml: result.html, frontmatter: result.frontmatter, wordCount: result.wordCount }));
+      };
+      // Coming back to the tab shows the file as saved, not the edits, and the
+      // line clicked is then a line of that text. Show the edits instead.
+      if (renderFull(tab.editContent, baseDir).html !== get(docStore).renderedHtml) {
+        showEdits(tab.editContent);
+        return;
+      }
+      const next = toggleTaskLine(tab.editContent, line, checked);
+      if (next === null) return;
+      tabStore.updateEditContent(tab.id, next);
+      showEdits(next);
+      return;
+    }
+
+    taskToggleBusy = true;
+    try {
+      const next = toggleTaskLine(tab.content, line, checked);
+      const onDisk = await readMarkdownFile(tab.filePath);
+      if (next === null || onDisk !== tab.content) {
+        await reloadFile(tab.filePath);
+        showToast(translate("page.taskFileChanged", { name: tab.fileName }));
+        return;
+      }
+      tabStore.updateEditContent(tab.id, next);
+      const updated = tabStore.getActiveTab();
+      if (updated?.id !== tab.id) return;
+      // A failed write has already said so; don't leave the tab holding an
+      // edit nobody typed.
+      if (!(await handleSave(updated))) tabStore.updateEditContent(tab.id, tab.content);
+    } catch (err) {
+      console.error("Task toggle failed:", err);
+    } finally {
+      taskToggleBusy = false;
+    }
   }
 
   /** One Save As at a time: the menu accelerator and the keydown fallback can
@@ -1501,6 +1561,7 @@
           html={$docStore.renderedHtml}
           onImageClick={(src, all, idx) => { lightboxImages = all; lightboxIndex = idx; lightboxVisible = true; }}
           onLocalLink={handleLocalLink}
+          onTaskToggle={tasksClickable ? handleTaskToggle : undefined}
         />
       </main>
     {/if}

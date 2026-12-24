@@ -179,6 +179,29 @@ function addSourceLinePlugin(mdInstance: MarkdownIt) {
   });
 }
 
+/**
+ * Stamp each task-list item with `data-task-line="N"`: the 0-indexed line of
+ * its `[ ]` marker in the document as stored, frontmatter included
+ * (`env.lineOffset` is the number of lines `renderFull` stripped before the
+ * body). Clicking a checkbox in View mode rewrites only that line (see
+ * utils/task-toggle.ts). Unlike `data-source-line`, this covers nested items,
+ * which the toggle needs too.
+ */
+function addTaskLinePlugin(mdInstance: MarkdownIt) {
+  mdInstance.core.ruler.push("task-line", (state) => {
+    const offset: number = state.env?.lineOffset ?? 0;
+    const tokens = state.tokens;
+    for (let i = 0; i + 1 < tokens.length; i++) {
+      const item = tokens[i];
+      if (item.type !== "list_item_open" || !item.attrGet("class")?.includes("task-list-item")) continue;
+      // The plugin only marks an item whose first child is the paragraph that
+      // starts with the marker, so that paragraph's first line holds it.
+      const map = tokens[i + 1].map;
+      if (map) item.attrSet("data-task-line", String(map[0] + offset));
+    }
+  });
+}
+
 // Text-bearing blocks that should auto-detect direction. Code and math are
 // deliberately excluded — they must stay LTR regardless of surrounding text.
 const DIR_AUTO_BLOCKS = new Set([
@@ -337,6 +360,7 @@ function buildRenderer(): MarkdownIt {
   addDetails(instance);
   instance.use(anchor, { permalink: false, slugify: slugifyHeading });
   addSourceLinePlugin(instance);
+  addTaskLinePlugin(instance);
   addDirPlugin(instance);
   return instance;
 }
@@ -394,7 +418,8 @@ export function renderFull(markdown: string, baseDir?: string): RenderResult {
 
   const wordCount = content.trim().split(/\s+/).filter(Boolean).length;
 
-  const raw = md.render(content);
+  const lineOffset = source.slice(0, source.length - content.length).split("\n").length - 1;
+  const raw = md.render(content, { lineOffset });
   let html = DOMPurify.sanitize(raw, {
     ADD_TAGS: [
       "pre", "code", "math", "mrow", "mi", "mo", "mn", "msup", "msub",
