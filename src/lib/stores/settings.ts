@@ -28,6 +28,9 @@ export interface ReaderSettings {
   /** Render a single newline as a line break instead of joining the lines
    *  (#161). Off is standard Markdown. */
   hardLineBreaks: boolean;
+  /** Tick off a task by clicking its checkbox in View mode, which saves the
+   *  file. Off keeps the checkboxes read-only. */
+  clickableTasks: boolean;
   /** Zen mode: only the document, without the toolbar, tabs, ToC or status
    *  bar. Remembered across launches, and in Settings and the View menu (#216). */
   zenMode: boolean;
@@ -124,6 +127,7 @@ function loadSettings(): ReaderSettings {
     tocOpen: false,
     wrapCodeBlocks: false,
     hardLineBreaks: false,
+    clickableTasks: true,
     zenMode: false,
     splitPreviewSide: "right",
     autoCheckUpdates: true,
@@ -154,6 +158,7 @@ function loadSettings(): ReaderSettings {
         restoreTabsOnLaunch: storedBoolean(parsed.restoreTabsOnLaunch, defaults.restoreTabsOnLaunch),
         wrapCodeBlocks: storedBoolean(parsed.wrapCodeBlocks, defaults.wrapCodeBlocks),
         hardLineBreaks: storedBoolean(parsed.hardLineBreaks, defaults.hardLineBreaks),
+        clickableTasks: storedBoolean(parsed.clickableTasks, defaults.clickableTasks),
         zenMode: storedBoolean(parsed.zenMode, defaults.zenMode),
         splitPreviewSide: parsed.splitPreviewSide === "left" ? "left" : "right",
         autoCheckUpdates: storedBoolean(parsed.autoCheckUpdates, defaults.autoCheckUpdates),

@@ -240,6 +240,8 @@
     "autoPresentMarpHint": "frontmatter 包含 {code} 的文档以幻灯片方式打开。",
     "hardLineBreaks": "保留单个换行",
     "hardLineBreaksHint": "在文本换行处另起一行，就像聊天应用和 GitHub 评论那样。关闭时，相邻的行会合并为一个段落（标准 Markdown）。",
+    "clickableTasks": "点击勾选任务",
+    "clickableTasksHint": "在查看模式下点击任务的复选框即可勾选或取消勾选，并保存文件。关闭时，复选框为只读。",
     "zenMode": "禅模式",
     "zenModeHint": "只显示文档，不显示工具栏、标签栏和状态栏。按 {mod}+Shift+F 或 Esc 退出。",
     "autoCheckUpdates": "自动检查更新",
@@ -321,6 +323,7 @@
     "openingFile": "正在打开文件…",
     "saveFailed": "保存失败：{err}",
     "cantFind": "找不到“{name}”",
+    "taskFileChanged": "“{name}”已在磁盘上更改并已重新加载。请再次点击复选框。",
     "wontOpenExecutable": "不会打开可执行文件“{name}”。如果您信任它，请从文件管理器中打开。",
     "couldntOpen": "无法打开“{name}”",
     "unsavedChangesTitle": "未保存的更改",
@@ -374,7 +377,9 @@
     "selectAll": "全选",
     "fullscreen": "进入全屏",
     "minimize": "最小化",
-    "maximize": "最大化"
+    "maximize": "最大化",
+    "hideMenuBar": "隐藏菜单栏",
+    "showMenuBar": "显示菜单栏"
   },
   "files": {
     "openFailed": "无法打开文件：{err}",

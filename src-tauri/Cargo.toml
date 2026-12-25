@@ -42,7 +42,10 @@ objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPrintInfo", "NSPrintOperation", "NSResponder", "NSView", "NSWindow"] }
 objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "WKWebView", "objc2-app-kit"] }
 
+# WebView2's own right-click menu (menu_bar.rs) and the window size fix
+# (window_restore.rs). The versions wry already uses, so nothing more is built.
 [target.'cfg(windows)'.dependencies]
+webview2-com = "0.38"
 windows = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",

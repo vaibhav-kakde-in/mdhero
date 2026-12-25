@@ -241,6 +241,8 @@
     "autoPresentMarpHint": "Open documents with {code} frontmatter as a slideshow.",
     "hardLineBreaks": "Keep single line breaks",
     "hardLineBreaksHint": "Start a new line wherever the text does, as chat apps and GitHub comments do. When off, lines next to each other join into one paragraph (standard Markdown).",
+    "clickableTasks": "Tick off tasks by clicking",
+    "clickableTasksHint": "Clicking a task's checkbox in View mode checks or unchecks it and saves the file. When off, checkboxes are read-only.",
     "zenMode": "Zen mode",
     "zenModeHint": "Show only the document, without the toolbar, tabs or status bar. {mod}+Shift+F or Esc to leave.",
     "autoCheckUpdates": "Check for updates automatically",
@@ -323,6 +325,7 @@
     "openingFile": "Opening file...",
     "saveFailed": "Save failed: {err}",
     "cantFind": "Can't find \"{name}\"",
+    "taskFileChanged": "\"{name}\" changed on disk, so it was reloaded. Click the checkbox again.",
     "wontOpenExecutable": "Won't open executable file \"{name}\". Open it from your file manager if you trust it.",
     "couldntOpen": "Couldn't open \"{name}\"",
     "unsavedChangesTitle": "Unsaved changes",
@@ -376,7 +379,9 @@
     "selectAll": "Select All",
     "fullscreen": "Enter Full Screen",
     "minimize": "Minimize",
-    "maximize": "Maximize"
+    "maximize": "Maximize",
+    "hideMenuBar": "Hide Menu Bar",
+    "showMenuBar": "Show Menu Bar"
   },
   "files": {
     "openFailed": "Failed to open file: {err}",

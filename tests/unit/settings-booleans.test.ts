@@ -26,6 +26,7 @@ const BOOLEANS = [
   ["wrapCodeBlocks", false],
   ["autoCheckUpdates", true],
   ["hardLineBreaks", false],
+  ["clickableTasks", true],
   ["zenMode", false],
 ] as const;
 
