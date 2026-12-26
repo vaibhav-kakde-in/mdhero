@@ -1666,6 +1666,7 @@
      the drag from selecting text as it sweeps across the page. */
   :global(html.toc-resizing) {
     cursor: col-resize;
+    -webkit-user-select: none;
     user-select: none;
   }
 
@@ -1683,6 +1684,7 @@
 
   :global(html.tabs-resizing) {
     cursor: col-resize;
+    -webkit-user-select: none;
     user-select: none;
   }
 
@@ -1730,6 +1732,7 @@
     box-sizing: border-box;
     color: transparent;
     pointer-events: none;
+    -webkit-user-select: none;
     user-select: none;
     overflow: hidden;
     counter-reset: gl;

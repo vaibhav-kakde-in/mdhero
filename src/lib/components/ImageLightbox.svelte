@@ -82,6 +82,7 @@
     max-height: 90vh;
     object-fit: contain;
     border-radius: 4px;
+    -webkit-user-select: none;
     user-select: none;
   }
 

@@ -389,6 +389,7 @@
     gap: 10px;
     padding: 8px 10px;
     cursor: pointer;
+    -webkit-user-select: none;
     user-select: none;
     transition: background 0.12s;
   }
