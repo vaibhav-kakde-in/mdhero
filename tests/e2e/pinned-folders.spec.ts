@@ -27,6 +27,22 @@ async function pinFolder(page: Page) {
 /** What the window gets when the user switches back to MDHero. */
 const refocus = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event("focus")));
 
+test("the complete home tree and the flat Open list share a scan without sharing the cap", async ({ page }) => {
+  await pinFolder(page);
+  const files = Object.fromEntries(Array.from({ length: 65 }, (_, i) => [
+    FOLDER + "/sub/note-" + i + ".md", "# Note\n",
+  ]));
+  await launch(page, { files });
+  const home = page.locator(".section", { hasText: "notes" });
+  await expect(home.locator(".section-count")).toHaveText("65");
+  await page.evaluate(() => (window as any).__mdhero_open_file());
+  await page.locator("button.dialog-tab", { hasText: "Folders" }).click();
+  await expect(page.locator(".folder-file-count")).toHaveText("50");
+  await page.keyboard.press("Escape");
+  await expect(home.locator(".section-count")).toHaveText("65");
+  expect((await fake.callsTo(page, "scan_pinned_folders")).every(call => call.maxFiles === 0)).toBe(true);
+});
+
 test("the home screen picks up a file added to a pinned folder when the window regains focus", async ({ page }) => {
   await pinFolder(page);
   await launch(page, { files: { [OLD]: "# Old\n" } });

@@ -222,6 +222,9 @@
     "closeTitle": "Schließen (Esc)"
   },
   "settings": {
+    "scanProgress": "Ordner werden durchsucht: {completed} / {discovered}",
+    "scanCancelled": "Suche abgebrochen",
+    "scanRefresh": "Aktualisieren",
     "title": "Einstellungen",
     "behavior": "Verhalten",
     "theme": "Design",

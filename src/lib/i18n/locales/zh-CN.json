@@ -221,6 +221,9 @@
     "closeTitle": "关闭 (Esc)"
   },
   "settings": {
+    "scanProgress": "正在扫描文件夹：{completed} / {discovered}",
+    "scanCancelled": "扫描已取消",
+    "scanRefresh": "刷新",
     "title": "设置",
     "behavior": "行为",
     "theme": "主题",
