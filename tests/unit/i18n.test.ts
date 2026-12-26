@@ -4,6 +4,7 @@ import en from "../../src/lib/i18n/locales/en.json";
 import de from "../../src/lib/i18n/locales/de.json";
 import es from "../../src/lib/i18n/locales/es.json";
 import fr from "../../src/lib/i18n/locales/fr.json";
+import ru from "../../src/lib/i18n/locales/ru.json";
 import zhCN from "../../src/lib/i18n/locales/zh-CN.json";
 
 const LOCALE_KEY = "mdhero_locale";
@@ -43,7 +44,7 @@ const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
 
 describe("locale dictionaries", () => {
   const base = messages(en);
-  const dictionaries: Record<string, Dict> = { de, es, fr, "zh-CN": zhCN };
+  const dictionaries: Record<string, Dict> = { de, es, fr, ru, "zh-CN": zhCN };
 
   for (const [code, dict] of Object.entries(dictionaries)) {
     const own = messages(dict);
@@ -96,6 +97,17 @@ describe("translate", () => {
     expect(i18n.translate("statusbar.words", { count: 1 })).toBe("1 字");
   });
 
+  it("uses Russian plural forms", () => {
+    i18n.setLocale("ru");
+    expect(i18n.translate("statusbar.words", { count: 1 })).toBe("1 слово");
+    expect(i18n.translate("statusbar.words", { count: 2 })).toBe("2 слова");
+    expect(i18n.translate("statusbar.words", { count: 5 })).toBe("5 слов");
+    expect(i18n.translate("statusbar.words", { count: 11 })).toBe("11 слов");
+    expect(i18n.translate("statusbar.words", { count: 21 })).toBe("21 слово");
+    expect(i18n.translate("statusbar.words", { count: 1.5 })).toBe("1,5 слова");
+    expect(i18n.translate("menu.file")).toBe("Файл");
+  });
+
   it("leaves unknown placeholders and unknown keys as they are", () => {
     expect(i18n.translate("settings.autoPresentMarpHint")).toContain("{code}");
     expect(i18n.translate("no.such.key" as any)).toBe("no.such.key");
@@ -140,5 +152,13 @@ describe("locale choice", () => {
     i18n.setLocale("fr");
     expect((globalThis as any).localStorage.getItem(LOCALE_KEY)).toBe("fr");
     expect(i18n.hasChosenLocale()).toBe(true);
+  });
+
+  it("detects Russian and persists it once chosen", async () => {
+    const i18n = await load({}, "ru-RU");
+    expect(get(i18n.locale)).toBe("ru");
+    expect(i18n.hasChosenLocale()).toBe(false);
+    i18n.setLocale("ru");
+    expect((globalThis as any).localStorage.getItem(LOCALE_KEY)).toBe("ru");
   });
 });
