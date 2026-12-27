@@ -74,6 +74,7 @@ Markdown is where developers, writers, and AI live today — READMEs, Claude Cod
 
 ### Opening Files
 - **Local files** — drag-drop, Cmd+O, "Open With" from Finder
+- **Open in the existing window** — on Windows and Linux, double-clicked files can become tabs in the window you already have open instead of new windows (turn on Settings › Behavior › Open files in the existing window, then restart MDHero)
 - **Pinned folders** — quick access to markdown in your favorite directories
 - **Claude Code Plans** — auto-discovers `~/.claude/plans/`
 - **Open URL** — fetch from GitHub, Gist, GitLab, Bitbucket, or any public URL
