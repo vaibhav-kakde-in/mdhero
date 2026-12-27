@@ -2,7 +2,20 @@
   import { settings, MIN_FONT_SIZE, MAX_FONT_SIZE, MIN_LINE_HEIGHT, MAX_LINE_HEIGHT } from "$lib/stores/settings";
   import { t, type MessageKey } from "$lib/i18n";
 
-  let { visible = false }: { visible: boolean } = $props();
+  let { visible = false, anchor = null }: { visible: boolean; anchor?: DOMRect | null } = $props();
+
+  // Placed under the button it belongs to (`anchor`), kept inside the window,
+  // with the arrow at the button's centre. Without an anchor it keeps the
+  // old place at the right edge (the stylesheet's defaults).
+  const PANEL_W = 240;
+  const EDGE = 8;
+  let place = $derived.by(() => {
+    if (!anchor || typeof window === "undefined") return null;
+    const centre = anchor.left + anchor.width / 2;
+    const left = Math.min(Math.max(centre - PANEL_W / 2, EDGE), window.innerWidth - PANEL_W - EDGE);
+    const arrow = Math.min(Math.max(centre - left - 5, 12), PANEL_W - 22);
+    return { left, arrow };
+  });
 
   const FONT_KEYS: Record<string, MessageKey> = {
     sans: "reader.fontSans",
@@ -12,8 +25,8 @@
 </script>
 
 {#if visible}
-  <div class="rc-panel">
-    <div class="rc-arrow"></div>
+  <div class="rc-panel" style={place ? `left: ${place.left}px; right: auto` : undefined}>
+    <div class="rc-arrow" style={place ? `left: ${place.arrow}px; right: auto` : undefined}></div>
     <h3 class="rc-title">{$t('reader.title')}</h3>
 
     <div class="rc-group">

@@ -525,7 +525,7 @@
       const onDisk = await readMarkdownFile(tab.filePath);
       if (next === null || onDisk !== tab.content) {
         await reloadFile(tab.filePath);
-        showToast(translate("page.taskFileChanged", { name: tab.fileName }));
+        showToast(translate("page.taskFileChanged", { name: tab.fileName }), 3500, "info");
         return;
       }
       tabStore.updateEditContent(tab.id, next);

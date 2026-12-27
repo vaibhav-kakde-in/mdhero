@@ -113,6 +113,11 @@
         const { svg } = await mermaid.render(id, source);
         const container = document.createElement("div");
         container.className = "mermaid-diagram my-4 flex justify-center";
+        // Kept for a redraw when the theme changes (redrawMermaidForTheme): the
+        // SVG replaces the code block, so the source can't be read back. Set as
+        // a dataset value, never parsed as HTML.
+        container.dataset.mermaidSource = source;
+        container.dataset.mermaidTheme = lastMermaidTheme;
         // #security: never trust Mermaid's SVG straight into the DOM. Even in
         // strict mode this is the last gate before an <svg> from an untrusted
         // document is live. The allowlist lives in renderer/mermaid-sanitize.ts
@@ -127,12 +132,75 @@
     }
   }
 
+  // The heading being read: the last one at or above the observer's lower edge
+  // (30% down the window), or the first when none has got there yet. The
+  // observer only reports a heading that crosses its band, so after a tab
+  // switch the id stayed the previous document's, which matches nothing here:
+  // the contents panel highlighted nothing and the toolbar's heading went
+  // blank. Headings in a closed section take no space and are skipped.
+  function pickActiveHeading(headings: NodeListOf<Element>) {
+    if (isObserverPaused() || !headings[0]?.isConnected) return;
+    const line = window.innerHeight * 0.3;
+    let current: Element | null = null;
+    for (const h of headings) {
+      const box = h.getBoundingClientRect();
+      if (box.width === 0 && box.height === 0) continue;
+      if (box.top > line) break;
+      current = h;
+    }
+    activeHeadingId.set((current ?? headings[0]).id);
+  }
+
+  // A diagram keeps the colours of the theme it was drawn in, and the article is
+  // only drawn again when its HTML changes: after a theme switch the diagrams
+  // stayed in the old colours until the tab was shown again. Draw the shown
+  // ones again, through the same strict Mermaid set-up and the same DOMPurify
+  // gate as renderMermaidBlocks. A later switch wins over one still drawing.
+  let mermaidRedraw = 0;
+
+  async function redrawMermaidForTheme() {
+    if (!articleEl) return;
+    const diagrams = articleEl.querySelectorAll<HTMLElement>(".mermaid-diagram[data-mermaid-source]");
+    if (diagrams.length === 0) return;
+    initMermaid();
+    const run = ++mermaidRedraw;
+    for (const container of diagrams) {
+      if (container.dataset.mermaidTheme === lastMermaidTheme) continue;
+      const id = `mermaid-${Math.random().toString(36).slice(2, 10)}`;
+      try {
+        const { svg } = await mermaid.render(id, container.dataset.mermaidSource ?? "");
+        if (run !== mermaidRedraw) return;
+        // #security: the same gate as in renderMermaidBlocks.
+        container.innerHTML = DOMPurify.sanitize(svg, MERMAID_SANITIZE_CONFIG);
+        container.dataset.mermaidTheme = lastMermaidTheme;
+      } catch {
+        // Keep the diagram as it was drawn.
+      }
+    }
+  }
+
+  // The theme is the `dark` class on <html> (stores/theme.ts).
+  $effect(() => {
+    const root = document.documentElement;
+    let dark = root.classList.contains("dark");
+    const watch = new MutationObserver(() => {
+      if (root.classList.contains("dark") === dark) return;
+      dark = !dark;
+      redrawMermaidForTheme();
+    });
+    watch.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => watch.disconnect();
+  });
+
   function setupTocObserver() {
     if (!articleEl) return;
     if (observer) observer.disconnect();
 
     const headings = articleEl.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]");
-    if (headings.length === 0) return;
+    if (headings.length === 0) {
+      activeHeadingId.set(null);
+      return;
+    }
 
     observer = new IntersectionObserver(
       (entries) => {
@@ -148,6 +216,9 @@
     );
 
     headings.forEach((h) => observer!.observe(h));
+    // Two frames on: a tab switch puts its scroll position back one frame
+    // after the render (+page.svelte), and the pick has to see where it lands.
+    requestAnimationFrame(() => requestAnimationFrame(() => pickActiveHeading(headings)));
   }
 
   // Right-click on the rendered article opens the AI Lookup native context

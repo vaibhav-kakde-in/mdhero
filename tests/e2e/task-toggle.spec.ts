@@ -51,6 +51,7 @@ test("a file changed on disk is reloaded, not overwritten", async ({ page }) => 
 
   await expect(page.locator("article.md-content h1")).toHaveText("Todo, edited by an agent");
   await expect(page.locator(".toast", { hasText: "changed on disk" })).toBeVisible();
+  await expect(page.locator(".toast", { hasText: "changed on disk" })).toHaveClass(/toast-info/);
   await expect(box(page, "ship it")).not.toBeChecked();
   expect(await writes(page)).toHaveLength(0);
   expect((await fake.files(page))[A]).toBe(changed);
