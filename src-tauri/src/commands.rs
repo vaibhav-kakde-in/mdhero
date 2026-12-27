@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -136,13 +137,15 @@ fn strip_verbatim_prefix(path: String) -> String {
     path
 }
 
-#[tauri::command]
-pub fn resolve_path(path: String) -> Result<String, String> {
-    let p = Path::new(&path);
+pub(super) struct LaunchDirectory(pub std::io::Result<PathBuf>);
+
+fn resolve_from_launch_directory(p: &Path, launch: &LaunchDirectory) -> Result<String, String> {
     let absolute = if p.is_absolute() {
         p.to_path_buf()
     } else {
-        std::env::current_dir()
+        launch
+            .0
+            .as_ref()
             .map_err(|e| format!("Failed to determine current directory: {}", e))?
             .join(p)
     };
@@ -152,7 +155,15 @@ pub fn resolve_path(path: String) -> Result<String, String> {
         .unwrap_or(absolute)
         .to_str()
         .map(|s| strip_verbatim_prefix(s.to_string()))
-        .ok_or_else(|| format!("Path is not valid UTF-8: {}", path))
+        .ok_or_else(|| format!("Path is not valid UTF-8: {}", p.display()))
+}
+
+#[tauri::command]
+pub fn resolve_path(
+    path: String,
+    launch: tauri::State<'_, LaunchDirectory>,
+) -> Result<String, String> {
+    resolve_from_launch_directory(Path::new(&path), &launch)
 }
 
 /// Whether a path exists on disk. Used by the local-file-link handler (#30)
@@ -179,13 +190,16 @@ pub fn path_exists(path: String) -> bool {
 /// document could write `![x](../../../.ssh/id_rsa)` and make that file
 /// fetchable, so a single sanitizer bypass would have been a file-exfiltration
 /// primitive across the whole disk. Now it is bounded to what the user opened.
+///
+/// The answer also says when each allowed file was last modified, so the
+/// frontend fetches again only the images that changed on disk.
 #[tauri::command]
 pub fn allow_assets(
     app: AppHandle,
     document_path: String,
     pinned_folders: Vec<String>,
     paths: Vec<String>,
-) -> Result<Vec<String>, String> {
+) -> Result<AssetReport, String> {
     let (allowed, rejected) = partition_assets(Path::new(&document_path), &pinned_folders, &paths);
     let scope = app.asset_protocol_scope();
     for p in &allowed {
@@ -193,7 +207,30 @@ pub fn allow_assets(
             .allow_file(p)
             .map_err(|e| format!("Failed to allow asset {}: {}", p.display(), e))?;
     }
-    Ok(rejected)
+    let modified = modified_times(&paths, &rejected);
+    Ok(AssetReport { rejected, modified })
+}
+
+/// What [`allow_assets`] answers, by the paths it was asked about.
+#[derive(serde::Serialize)]
+pub struct AssetReport {
+    pub rejected: Vec<String>,
+    /// Last modification of each allowed file, in milliseconds since the epoch.
+    pub modified: HashMap<String, u64>,
+}
+
+/// When each requested file was last modified, leaving out the refused ones:
+/// nothing is said about a file the document may not load.
+fn modified_times(paths: &[String], rejected: &[String]) -> HashMap<String, u64> {
+    paths
+        .iter()
+        .filter(|p| !rejected.contains(p))
+        .filter_map(|p| {
+            let time = fs::metadata(p).ok()?.modified().ok()?;
+            let since_epoch = time.duration_since(std::time::UNIX_EPOCH).ok()?;
+            Some((p.clone(), since_epoch.as_millis() as u64))
+        })
+        .collect()
 }
 
 /// Split the requested asset paths into the canonical files that may be
@@ -326,22 +363,37 @@ pub struct PlanFile {
 
 // `async` runs the scan off the main thread, so a big or slow folder can't
 // freeze the window while it is read.
+// `max_files`: the default keeps the flat callers (Open dialog) at the 50
+// newest files; the home screen's folder tree passes `Some(0)` for no cap.
 #[tauri::command(async)]
-pub fn list_folder_md_files(folder: String, max_depth: Option<u32>) -> Result<Vec<MdFile>, String> {
+pub fn list_folder_md_files(
+    folder: String,
+    max_depth: Option<u32>,
+    max_files: Option<usize>,
+) -> Result<Vec<MdFile>, String> {
     let root = Path::new(&folder);
     if !root.exists() || !root.is_dir() {
         return Ok(Vec::new());
     }
 
-    let depth_limit = max_depth.unwrap_or(3);
+    let depth_limit = max_depth.unwrap_or(8);
     let mut files: Vec<MdFile> = Vec::new();
-    collect_md_files(root, root, depth_limit, 0, &mut files);
+    // Canonical paths of the folders the scan is currently inside. A link
+    // back to one of them would be read again at every level, growing
+    // exponentially (#267 review), so it is skipped.
+    let mut ancestors: Vec<PathBuf> = Vec::new();
+    if let Ok(canon) = fs::canonicalize(root) {
+        ancestors.push(canon);
+    }
+    collect_md_files(root, root, depth_limit, 0, &mut ancestors, &mut files);
 
-    // Sort by most recent first
+    // Sort by most recent first.
     files.sort_by(|a, b| b.modified.cmp(&a.modified));
 
-    // Cap at 50 files to keep UI fast
-    files.truncate(50);
+    let cap = max_files.unwrap_or(50);
+    if cap > 0 {
+        files.truncate(cap);
+    }
 
     Ok(files)
 }
@@ -351,6 +403,7 @@ fn collect_md_files(
     dir: &Path,
     max_depth: u32,
     current_depth: u32,
+    ancestors: &mut Vec<PathBuf>,
     files: &mut Vec<MdFile>,
 ) {
     if current_depth > max_depth {
@@ -398,7 +451,25 @@ fn collect_md_files(
                     continue;
                 }
             }
-            collect_md_files(root, &path, max_depth, current_depth + 1, files);
+            // Skip a linked folder that leads back to one the scan is
+            // already inside (a loop). Links to outside folders are still
+            // followed: only ancestors are rejected, not every seen path.
+            match fs::canonicalize(&path) {
+                Ok(canon) => {
+                    if ancestors.contains(&canon) {
+                        continue;
+                    }
+                    ancestors.push(canon);
+                    collect_md_files(root, &path, max_depth, current_depth + 1, ancestors, files);
+                    ancestors.pop();
+                }
+                // Canonicalize can fail (broken link, permissions, an
+                // unusual FS); the folder is still walked, just without
+                // loop protection at this level.
+                Err(_) => {
+                    collect_md_files(root, &path, max_depth, current_depth + 1, ancestors, files);
+                }
+            }
             continue;
         }
 
@@ -582,7 +653,10 @@ pub fn show_ai_context_menu(
 #[cfg(test)]
 mod fs_scope_tests {
     use super::test_support::scratch;
-    use super::{has_allowed_extension, read_markdown_file, write_markdown_file};
+    use super::{
+        has_allowed_extension, read_markdown_file, resolve_from_launch_directory,
+        strip_verbatim_prefix, write_markdown_file, LaunchDirectory,
+    };
     use std::fs;
     use std::path::Path;
 
@@ -591,6 +665,22 @@ mod fs_scope_tests {
         for ok in ["/x/a.md", "/x/a.MARKDOWN", "/x/a.Txt", "/x/a.mkd", "/x/a.mdx"] {
             assert!(has_allowed_extension(Path::new(ok)), "{ok} should be allowed");
         }
+    }
+
+    #[test]
+    fn resolves_relative_files_from_the_launch_directory() {
+        let dir = scratch("launch-directory");
+        let file = dir.join("launch note.md");
+        fs::write(&file, "# Launch note").unwrap();
+        let expected = strip_verbatim_prefix(file.canonicalize().unwrap().to_str().unwrap().into());
+        let launch = LaunchDirectory(Ok(dir.clone()));
+
+        assert_eq!(
+            resolve_from_launch_directory(Path::new("launch note.md"), &launch).unwrap(),
+            expected
+        );
+
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -704,7 +794,7 @@ mod test_support {
 #[cfg(test)]
 mod asset_scope_tests {
     use super::test_support::scratch;
-    use super::{partition_assets, partition_assets_below};
+    use super::{modified_times, partition_assets, partition_assets_below};
     use std::fs;
     use std::path::Path;
 
@@ -730,6 +820,22 @@ mod asset_scope_tests {
 
         assert_eq!(allowed, vec![fs::canonicalize(&pic).unwrap()]);
         assert!(rejected.is_empty());
+    }
+
+    #[test]
+    fn tells_when_each_allowed_image_was_modified_and_nothing_of_the_others() {
+        let dir = scratch("asset-scope");
+        let pic = touch(&dir.join("pic.png"));
+        let refused = touch(&dir.join("secret.txt"));
+        let missing = s(&dir.join("gone.png"));
+        let time = std::time::UNIX_EPOCH + std::time::Duration::from_millis(1_700_000_000_123);
+        fs::File::options().write(true).open(&pic).unwrap().set_modified(time).unwrap();
+
+        let paths = [pic.clone(), refused.clone(), missing];
+        let modified = modified_times(&paths, &[refused]);
+
+        assert_eq!(modified.len(), 1);
+        assert_eq!(modified[&pic], 1_700_000_000_123);
     }
 
     #[test]
@@ -922,7 +1028,7 @@ mod pinned_folder_scan_tests {
 
     /// What a scan of `dir` lists: sorted relative paths, `/`-separated.
     fn scan(dir: &Path, max_depth: Option<u32>) -> Vec<String> {
-        let mut found: Vec<String> = list_folder_md_files(dir.to_string_lossy().into_owned(), max_depth)
+        let mut found: Vec<String> = list_folder_md_files(dir.to_string_lossy().into_owned(), max_depth, None)
             .unwrap()
             .into_iter()
             .map(|f| f.rel_path.replace('\\', "/"))
@@ -962,15 +1068,21 @@ mod pinned_folder_scan_tests {
     }
 
     #[test]
-    fn stops_three_folders_down_unless_given_another_depth() {
+    fn stops_eight_folders_down_unless_given_another_depth() {
         let dir = scratch("pinned-scan");
         touch(&dir.join("0.md"));
-        touch(&dir.join("a/1.md"));
-        touch(&dir.join("a/b/2.md"));
-        touch(&dir.join("a/b/c/3.md"));
-        touch(&dir.join("a/b/c/d/4.md"));
+        let mut expected = vec!["0.md".to_string()];
+        let mut prefix = String::new();
+        for level in 1..=9 {
+            prefix = if prefix.is_empty() { "a".into() } else { format!("{prefix}/a") };
+            touch(&dir.join(&prefix).join(format!("{level}.md")));
+            if level <= 8 {
+                expected.push(format!("{prefix}/{level}.md"));
+            }
+        }
 
-        assert_eq!(scan(&dir, None), ["0.md", "a/1.md", "a/b/2.md", "a/b/c/3.md"]);
+        assert_eq!(scan(&dir, None), expected);
+        assert_eq!(scan(&dir, Some(3)), ["0.md", "a/1.md", "a/a/2.md", "a/a/a/3.md"]);
         assert_eq!(scan(&dir, Some(1)), ["0.md", "a/1.md"]);
         assert_eq!(scan(&dir, Some(0)), ["0.md"]);
 
@@ -988,11 +1100,15 @@ mod pinned_folder_scan_tests {
             file.set_modified(an_hour_ago + Duration::from_secs(i)).unwrap();
         }
 
-        let files = list_folder_md_files(dir.to_string_lossy().into_owned(), None).unwrap();
+        let files = list_folder_md_files(dir.to_string_lossy().into_owned(), None, None).unwrap();
 
         let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
         let newest_fifty: Vec<String> = (10..60).rev().map(|i| format!("{i:02}.md")).collect();
         assert_eq!(names, newest_fifty);
+
+        // `Some(0)` lifts the cap: the home screen's folder tree lists all.
+        let all = list_folder_md_files(dir.to_string_lossy().into_owned(), None, Some(0)).unwrap();
+        assert_eq!(all.len(), 60);
 
         fs::remove_dir_all(&dir).ok();
     }
@@ -1024,6 +1140,25 @@ mod pinned_folder_scan_tests {
 
         fs::remove_dir_all(&dir).ok();
         fs::remove_dir_all(&elsewhere).ok();
+    }
+
+    // A link back to a folder the scan is already inside would be listed
+    // again at every remaining level; it is skipped instead.
+    #[cfg(unix)]
+    #[test]
+    fn skips_a_link_that_points_back_to_a_scanned_folder() {
+        use std::os::unix::fs::symlink;
+
+        let dir = scratch("pinned-scan");
+        touch(&dir.join("note.md"));
+        touch(&dir.join("docs/inner.md"));
+        fs::create_dir_all(dir.join("docs/inner")).unwrap();
+        symlink(&dir, dir.join("docs/loop-to-root")).unwrap();
+        symlink(dir.join("docs"), dir.join("docs/inner/loop-to-parent")).unwrap();
+
+        assert_eq!(scan(&dir, None), ["docs/inner.md", "note.md"]);
+
+        fs::remove_dir_all(&dir).ok();
     }
 
     // A junction is the Windows link that needs no privilege to create.

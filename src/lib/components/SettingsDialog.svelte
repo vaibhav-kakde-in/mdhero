@@ -14,7 +14,7 @@
   // Not in the settings store: a new launch decides whether to join this
   // window before its webview exists, so Rust owns this one (#71).
   const showWindowMode = !isMac();
-  let openInExistingWindow = $state(false);
+  let openInExistingWindow = $state(true);
 
   $effect(() => {
     if (visible && showWindowMode) {
@@ -161,6 +161,19 @@
               type="checkbox"
               checked={$settings.hardLineBreaks}
               onchange={(e) => settings.update((s) => ({ ...s, hardLineBreaks: e.currentTarget.checked }))}
+              class="setting-switch"
+            />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <span class="setting-label">{$t('settings.clickableTasks')}</span>
+              <span class="setting-hint">{$t('settings.clickableTasksHint')}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={$settings.clickableTasks}
+              onchange={(e) => settings.update((s) => ({ ...s, clickableTasks: e.currentTarget.checked }))}
               class="setting-switch"
             />
           </label>

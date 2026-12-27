@@ -179,6 +179,29 @@ function addSourceLinePlugin(mdInstance: MarkdownIt) {
   });
 }
 
+/**
+ * Stamp each task-list item with `data-task-line="N"`: the 0-indexed line of
+ * its `[ ]` marker in the document as stored, frontmatter included
+ * (`env.lineOffset` is the number of lines `renderFull` stripped before the
+ * body). Clicking a checkbox in View mode rewrites only that line (see
+ * utils/task-toggle.ts). Unlike `data-source-line`, this covers nested items,
+ * which the toggle needs too.
+ */
+function addTaskLinePlugin(mdInstance: MarkdownIt) {
+  mdInstance.core.ruler.push("task-line", (state) => {
+    const offset: number = state.env?.lineOffset ?? 0;
+    const tokens = state.tokens;
+    for (let i = 0; i + 1 < tokens.length; i++) {
+      const item = tokens[i];
+      if (item.type !== "list_item_open" || !item.attrGet("class")?.includes("task-list-item")) continue;
+      // The plugin only marks an item whose first child is the paragraph that
+      // starts with the marker, so that paragraph's first line holds it.
+      const map = tokens[i + 1].map;
+      if (map) item.attrSet("data-task-line", String(map[0] + offset));
+    }
+  });
+}
+
 // Text-bearing blocks that should auto-detect direction. Code and math are
 // deliberately excluded — they must stay LTR regardless of surrounding text.
 const DIR_AUTO_BLOCKS = new Set([
@@ -337,6 +360,7 @@ function buildRenderer(): MarkdownIt {
   addDetails(instance);
   instance.use(anchor, { permalink: false, slugify: slugifyHeading });
   addSourceLinePlugin(instance);
+  addTaskLinePlugin(instance);
   addDirPlugin(instance);
   return instance;
 }
@@ -394,7 +418,8 @@ export function renderFull(markdown: string, baseDir?: string): RenderResult {
 
   const wordCount = content.trim().split(/\s+/).filter(Boolean).length;
 
-  const raw = md.render(content);
+  const lineOffset = source.slice(0, source.length - content.length).split("\n").length - 1;
+  const raw = md.render(content, { lineOffset });
   let html = DOMPurify.sanitize(raw, {
     ADD_TAGS: [
       "pre", "code", "math", "mrow", "mi", "mo", "mn", "msup", "msub",
@@ -420,13 +445,49 @@ export function renderFull(markdown: string, baseDir?: string): RenderResult {
   return { html, frontmatter, wordCount, assetPaths, isMarp: isMarpDoc(frontmatter) };
 }
 
+/**
+ * Versions stamped on local image URLs. The asset protocol answers with no
+ * caching headers, so the webview keeps an image it has decoded and serves it
+ * again for as long as the URL stays the same: an image edited on disk kept its
+ * old picture through any number of reopens. An image gets a new version, and
+ * so a new URL, only when its file changed: the others keep theirs and are not
+ * fetched again. Versions start from the clock so a restart never reuses an old
+ * URL.
+ */
+let latestVersion = Date.now();
+const firstVersion = latestVersion;
+const localAssets = new Map<string, { modified: number | null; version: number }>();
+
+/**
+ * Record when each local image was last modified (in ms, absent for a file that
+ * can't be served). Returns true when one changed since it was last recorded:
+ * HTML rendered before the call then holds an outdated URL for it.
+ */
+export function recordLocalAssets(paths: string[], modified: Record<string, number>): boolean {
+  let changed = false;
+  for (const path of new Set(paths)) {
+    const now = modified[path] ?? null;
+    const known = localAssets.get(path);
+    if (known?.modified === now) continue;
+    localAssets.set(path, { modified: now, version: known ? ++latestVersion : firstVersion });
+    if (known) changed = true;
+  }
+  return changed;
+}
+
+/** The asset protocol URL for a local file, stamped with its version. Tauri
+ *  resolves the file from the URL's path only, so the query is ignored. */
+function localAssetUrl(imagePath: string): string {
+  return `${convertFileSrc(imagePath)}?v=${localAssets.get(imagePath)?.version ?? firstVersion}`;
+}
+
 function resolveRelativeImages(html: string, baseDir: string, collected: string[]): string {
   return html.replace(
     /(<img\s[^>]*?\bsrc=")(?!https?:\/\/|data:|blob:|asset:|file:)([^"]+)(")/gi,
     (_match, before, src, after) => {
       const imagePath = resolveLocalPath(src, baseDir);
       try {
-        const url = `${before}${convertFileSrc(imagePath)}${after}`;
+        const url = `${before}${localAssetUrl(imagePath)}${after}`;
         collected.push(imagePath);
         return url;
       } catch {
@@ -451,7 +512,7 @@ function resolveSrcset(srcset: string, baseDir: string, collected: string[]): st
 
       try {
         const imagePath = resolveLocalPath(src, baseDir);
-        const converted = convertFileSrc(imagePath);
+        const converted = localAssetUrl(imagePath);
         collected.push(imagePath);
         return [converted, ...descriptor].join(" ");
       } catch {

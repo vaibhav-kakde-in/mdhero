@@ -2248,7 +2248,7 @@ dependencies = [
 
 [[package]]
 name = "mdhero"
-version = "0.2.12"
+version = "0.2.13"
 dependencies = [
  "dirs",
  "notify",
@@ -2267,6 +2267,8 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "tauri-plugin-window-state",
+ "webview2-com",
+ "windows",
 ]
 
 [[package]]

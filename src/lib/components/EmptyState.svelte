@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { MOD } from "$lib/utils/platform";
   import { open } from "@tauri-apps/plugin-dialog";
@@ -22,6 +23,74 @@
 
   let plans = $state<PlanFile[]>([]);
   let folderFiles = $state<Record<string, MdFile[]>>({});
+
+  // Pinned folders render as a tree: subfolders first (collapsible), then the
+  // folder's own files — mirroring how files.md and file managers show notes,
+  // instead of one flat list of every nested .md file.
+  interface FolderNode {
+    name: string;
+    path: string;
+    files: MdFile[];
+    subfolders: FolderNode[];
+  }
+
+  function buildFolderTree(root: string, files: MdFile[]): FolderNode {
+    const rootNode: FolderNode = { name: basename(root), path: root, files: [], subfolders: [] };
+    const normRoot = root.replace(/\\/g, "/"); // Windows roots use '\'; keep node paths consistent
+    const nodes = new Map<string, FolderNode>([["", rootNode]]);
+    for (const file of files) {
+      const parts = file.rel_path.split(/[\\/]/);
+      parts.pop(); // drop the file name, keep directory segments
+      let prefix = "";
+      let parent = rootNode;
+      for (const part of parts) {
+        prefix = prefix ? `${prefix}/${part}` : part;
+        let node = nodes.get(prefix);
+        if (!node) {
+          node = { name: part, path: `${normRoot}/${prefix}`, files: [], subfolders: [] };
+          nodes.set(prefix, node);
+          parent.subfolders.push(node);
+        }
+        parent = node;
+      }
+      parent.files.push(file);
+    }
+    const sortSubfolders = (node: FolderNode) => {
+      node.subfolders.sort((a, b) => a.name.localeCompare(b.name));
+      node.subfolders.forEach(sortSubfolders);
+    };
+    sortSubfolders(rootNode);
+    return rootNode;
+  }
+
+  function countFiles(node: FolderNode): number {
+    return node.files.length + node.subfolders.reduce((n, s) => n + countFiles(s), 0);
+  }
+
+  // Expanded state survives leaving the home screen and a restart (#267 review).
+  const EXPANDED_KEY = "mdhero_expanded_folders";
+  function loadExpanded(): Record<string, boolean> {
+    try {
+      return JSON.parse(localStorage.getItem(EXPANDED_KEY) ?? "{}");
+    } catch {
+      return {};
+    }
+  }
+  let expandedFolders = $state<Record<string, boolean>>(loadExpanded());
+  function toggleFolder(path: string) {
+    expandedFolders[path] = !expandedFolders[path];
+    try {
+      localStorage.setItem(EXPANDED_KEY, JSON.stringify(expandedFolders));
+    } catch {}
+  }
+
+  // An open folder draws only its first files; rendering thousands of rows at
+  // once freezes the window (#267 review). "Show more" reveals the next page.
+  const FILES_PAGE = 100;
+  let shownFiles = $state<Record<string, number>>({});
+  function showMore(path: string) {
+    shownFiles[path] = (shownFiles[path] ?? FILES_PAGE) + 500;
+  }
   let plansHidden = $state(localStorage.getItem("mdhero_plans_hidden") === "true");
 
   function hidePlans() {
@@ -47,7 +116,7 @@
   let scanShown = 0;
   async function refreshFolders(folders: readonly string[]) {
     const scan = ++scansStarted;
-    const files = await scanPinnedFolders(folders);
+    const files = await scanPinnedFolders(folders, 0); // 0 = no cap, the tree paginates instead
     if (scan > scanShown) {
       scanShown = scan;
       folderFiles = files;
@@ -55,6 +124,25 @@
   }
   $effect(() => {
     void refreshFolders($pinnedFolders);
+  });
+  $effect(() => {
+    // Prune expanded-folder keys outside the pinned roots, so unpinned or
+    // renamed folders don't accumulate in localStorage forever. untrack:
+    // toggling a folder must not re-run this (and must not trigger a rescan).
+    const folders = $pinnedFolders;
+    untrack(() => {
+      const pruned = Object.fromEntries(
+        Object.entries(expandedFolders).filter(([p]) =>
+          folders.some((f) => p === f || p.startsWith(f.replace(/\\/g, "/") + "/") || p.startsWith(f + "/"))
+        )
+      );
+      if (Object.keys(pruned).length !== Object.keys(expandedFolders).length) {
+        expandedFolders = pruned;
+        try {
+          localStorage.setItem(EXPANDED_KEY, JSON.stringify(expandedFolders));
+        } catch {}
+      }
+    });
   });
   $effect(() => onWindowFocus(() => void refreshFolders($pinnedFolders)));
 
@@ -101,9 +189,9 @@
   <!-- Update banner (renders nothing when no update available or dismissed) -->
   <UpdateBanner />
 
-  <!-- Shared list row: icon tile + two-line name/path + time -->
-  {#snippet fileRow(name: string, path: string, time: string, onClick: () => void, variant: 'file' | 'plan')}
-    <button class="item" onclick={onClick}>
+  <!-- Shared list row: icon tile + two-line name/path + time; indent nests it in a folder tree -->
+  {#snippet fileRow(name: string, path: string, time: string, onClick: () => void, variant: 'file' | 'plan', indent = 0)}
+    <button class="item" style={indent > 0 ? `padding-left: ${12 + indent * 16}px` : ''} onclick={onClick}>
       <div class="item-icon {variant}">
         {#if variant === 'plan'}
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><rect x="2" y="1" width="10" height="12" rx="1.5"/><polyline points="5,5 6.5,6.5 9,4"/><line x1="4.5" y1="8.5" x2="9.5" y2="8.5"/><line x1="4.5" y1="10.5" x2="8" y2="10.5"/></svg>
@@ -138,6 +226,34 @@
       {$t('empty.pinFolder')}
     </button>
   </div>
+
+  <!-- Folder tree: subfolder rows (click to expand) above the folder's own files -->
+  {#snippet folderTree(node: FolderNode, depth: number)}
+    {#each node.subfolders as sub (sub.path)}
+      <button class="item" style={depth > 0 ? `padding-left: ${12 + depth * 16}px` : ''} aria-expanded={!!expandedFolders[sub.path]} onclick={() => toggleFolder(sub.path)}>
+        <div class="item-icon folder">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.5l3-2.5h8v9H1.5V4.5z"/><line x1="1.5" y1="4.5" x2="4.5" y2="4.5"/></svg>
+        </div>
+        <div class="item-info">
+          <span class="item-name">{sub.name}</span>
+        </div>
+        <span class="item-count">{countFiles(sub)}</span>
+        <svg class="chevron" class:open={expandedFolders[sub.path]} width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><polyline points="3,2 7,5 3,8"/></svg>
+      </button>
+      {#if expandedFolders[sub.path]}
+        {@render folderTree(sub, depth + 1)}
+      {/if}
+    {/each}
+    {@const shown = shownFiles[node.path] ?? FILES_PAGE}
+    {#each node.files.slice(0, shown) as file (file.path)}
+      {@render fileRow(file.name, depth > 0 ? file.rel_path : '', formatTime(file.modified), () => openFile(file.path), 'file', depth)}
+    {/each}
+    {#if node.files.length > shown}
+      <button class="item show-more" style={depth > 0 ? `padding-left: ${12 + depth * 16}px` : ''} onclick={() => showMore(node.path)}>
+        <span class="show-more-label">{$t('empty.showMore')} ({node.files.length - shown})</span>
+      </button>
+    {/if}
+  {/snippet}
 
   <!-- Recents section (reused: standalone 2-col, or as one grid cell) -->
   {#snippet recentsSection(twoCol: boolean)}
@@ -205,9 +321,7 @@
             {:else if folderFiles[folder].length === 0}
               <div class="card-empty">{$t('empty.noMarkdown')}</div>
             {:else}
-              {#each folderFiles[folder] as file (file.path)}
-                {@render fileRow(file.name, file.rel_path !== file.name ? file.rel_path : '', formatTime(file.modified), () => openFile(file.path), 'file')}
-              {/each}
+              {@render folderTree(buildFolderTree(folder, folderFiles[folder]), 0)}
             {/if}
           </div>
         </div>
@@ -509,6 +623,35 @@
 
   .item-icon.plan { background: #e3f8e8; color: #34a853; }
   :global(html.dark) .item-icon.plan { background: #1a3a1f; color: #4ade80; }
+
+  .item-icon.folder { background: #FFF4E0; color: #D97706; }
+  :global(html.dark) .item-icon.folder { background: #2E2410; color: #FBBF24; }
+
+  .item-count {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: #e5e5ea;
+    color: #636366;
+    flex-shrink: 0;
+  }
+  :global(html.dark) .item-count { background: #3a3a3c; color: #aeaeb2; }
+
+  .chevron {
+    color: #c7c7cc;
+    flex-shrink: 0;
+    transition: transform 0.12s;
+  }
+  .chevron.open { transform: rotate(90deg); }
+
+  .show-more {
+    justify-content: center;
+  }
+  .show-more-label {
+    font-size: 11px;
+    color: #0891B2;
+  }
+  :global(html.dark) .show-more-label { color: #22D3EE; }
 
   .item-info {
     flex: 1;
