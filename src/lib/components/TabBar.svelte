@@ -167,7 +167,11 @@
       const facing = movingRight ? pos >= (start + stop) / 2 : pos < (start + stop) / 2;
       const pastEdge = facing && isGroupEdge($tabs, from, index);
       const groupId = $tabs[index].groupId;
-      const mark = pastEdge && groupId ? { group: groupId, index, after: movingRight } : null;
+      // `moveTab` puts the tab after its target when it moves right and before
+      // it when it moves left, whichever half of the target the pointer is on,
+      // so the line is drawn on that side.
+      const mark: DropMark =
+        pastEdge && groupId ? { group: groupId, index, after: movingRight } : { tab: index, index, after: movingRight };
       return { to: index, pastEdge, mark };
     }
     if (items.length > 0 && pos >= end) {
@@ -256,6 +260,39 @@
   function handleNewTab() {
     newDocument();
   }
+
+  // The bar scrolls (sideways at the top, down the panel on the side) once its
+  // tabs don't fit. Keep the active tab in view: after a switch (a click,
+  // Cmd+1…9, Ctrl+Tab), when a file opens in a new tab, when a group folds or
+  // unfolds, when the tabs move between the top and the side, and when the
+  // window is resized. Only the bar scrolls, never the page.
+  let barEl = $state<HTMLElement | null>(null);
+  const REVEAL_MARGIN = 8;
+
+  function revealActiveTab() {
+    const bar = barEl;
+    const files = bar?.querySelector<HTMLElement>(".tabbar-files");
+    const tab = files?.querySelector<HTMLElement>(".tab.active");
+    if (!bar || !files || !tab) return;
+    const b = bar.getBoundingClientRect();
+    const r = tab.getBoundingClientRect();
+    // Scrolling back to within the Home tab's length goes all the way to the
+    // start, so that Home shows too.
+    const back = (to: number, home: number) => (to <= home ? 0 : to);
+    if (side) {
+      if (r.top < b.top) bar.scrollTop = back(bar.scrollTop - (b.top - r.top) - REVEAL_MARGIN, files.offsetTop);
+      else if (r.bottom > b.bottom) bar.scrollTop += r.bottom - b.bottom + REVEAL_MARGIN;
+    } else if (r.left < b.left) {
+      bar.scrollLeft = back(bar.scrollLeft - (b.left - r.left) - REVEAL_MARGIN, files.offsetLeft);
+    } else if (r.right > b.right) {
+      bar.scrollLeft += r.right - b.right + REVEAL_MARGIN;
+    }
+  }
+
+  $effect(() => {
+    void [$activeTabId, $tabs.length, $groups, side];
+    tick().then(revealActiveTab);
+  });
 
   // A tab backed by a real file has a canonical absolute path to copy; paste://,
   // url://, and not-yet-saved new:// tabs don't.
@@ -447,7 +484,7 @@
   }
 </script>
 
-<svelte:window onkeydowncapture={handleMenuKeydown} />
+<svelte:window onkeydowncapture={handleMenuKeydown} onresize={revealActiveTab} />
 
 {#snippet tabName(tab: Tab)}
   {#if tab.diskChanged}<span class="tab-disk" title={$t('tabbar.diskChanged')}>⟳</span>{:else if tab.dirty}<span class="tab-dirty" title={$t('tabbar.unsaved')}>•</span>{/if}{tab.fileName}
@@ -464,7 +501,6 @@
     oncontextmenu={(e) => handleContextMenu(e, tab)}
     class="tab"
     class:active={$activeTabId === tab.id}
-    class:drag-over={tabDrop?.to === idx && !tabDrop.pastEdge && dragIndex !== idx && dragIndex >= 0}
     class:drop-before={dropSide({ tab: idx }) === "before"}
     class:drop-after={dropSide({ tab: idx }) === "after"}
     title={side && isFileTab(tab) ? stripVerbatimPrefix(tab.filePath) : undefined}
@@ -490,7 +526,7 @@
   </div>
 {/snippet}
 
-<div class="tabbar" class:side>
+<div class="tabbar" class:side bind:this={barEl}>
   <div class="tabbar-inner">
     <!-- Home tab -->
     <div
@@ -748,6 +784,7 @@
     min-width: 80px;
     transition: background 0.12s, color 0.12s;
     position: relative;
+    -webkit-user-select: none;
     user-select: none;
   }
 
@@ -777,14 +814,6 @@
     font-weight: 600;
     box-shadow: 0 -1px 3px rgba(0,0,0,0.2);
     border-bottom: 2px solid #22D3EE;
-  }
-
-  .tab.drag-over {
-    border-left: 2px solid #0891B2;
-  }
-
-  :global(html.dark) .tab.drag-over {
-    border-left-color: #22D3EE;
   }
 
   /* Home tab */
@@ -956,15 +985,6 @@
     box-shadow: inset 3px 0 0 #22D3EE, 0 1px 3px rgba(0,0,0,0.2);
   }
 
-  .tabbar.side .tab.drag-over {
-    border-left: none;
-    border-top: 2px solid #0891B2;
-  }
-
-  :global(html.dark) .tabbar.side .tab.drag-over {
-    border-top-color: #22D3EE;
-  }
-
   .tab-text {
     display: flex;
     flex-direction: column;
@@ -1111,6 +1131,7 @@
     flex-shrink: 0;
     margin: 0 2px 0 4px;
     cursor: pointer;
+    -webkit-user-select: none;
     user-select: none;
     border-radius: 6px;
   }

@@ -516,6 +516,7 @@
   .editor-backdrop {
     color: transparent;
     pointer-events: none;
+    -webkit-user-select: none;
     user-select: none;
     z-index: 0;
   }
@@ -593,6 +594,7 @@
     padding-left: calc(32px + var(--gutter-w));
     color: transparent;
     pointer-events: none;
+    -webkit-user-select: none;
     user-select: none;
     overflow: hidden;
     z-index: 0;
