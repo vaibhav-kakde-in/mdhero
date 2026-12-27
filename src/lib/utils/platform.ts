@@ -18,6 +18,13 @@ export function isMac(
   return /^mac/i.test(platform);
 }
 
+/** Whether the platform string is Windows. */
+export function isWindows(
+  platform: string = typeof navigator !== "undefined" ? navigator.platform : ""
+): boolean {
+  return /^win/i.test(platform);
+}
+
 /** "Cmd" on macOS, "Ctrl" everywhere else. */
 export function modifierKeyLabel(
   platform: string = typeof navigator !== "undefined" ? navigator.platform : ""

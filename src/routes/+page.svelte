@@ -25,6 +25,7 @@
   } from "$lib/tauri/files";
   import { showToast } from "$lib/stores/toast";
   import { basename } from "$lib/utils/path";
+  import { isWindows } from "$lib/utils/platform";
   import { promptOverwrite, promptUnsaved } from "$lib/utils/unsaved-prompt";
   import { settings, getContentMaxWidth, stepFontSize, DEFAULT_FONT_SIZE } from "$lib/stores/settings";
   import { initFileWatcher, stopFileWatcher } from "$lib/tauri/watcher";
@@ -733,6 +734,8 @@
   // Blank areas have no contextmenu handler of their own, so right-clicking
   // them would open the webview's default browser menu. Editable fields keep
   // it for Cut / Copy / Paste; the article and tab bar open their own menus.
+  // Windows keeps the menu too: #138 puts Show Menu Bar in it when the menu
+  // bar is hidden, and that menu is the only way back.
   function suppressBlankContextMenu(e: MouseEvent) {
     const target = e.target instanceof Element ? e.target : null;
     if (target?.closest("textarea, input, [contenteditable]:not([contenteditable='false'])")) return;
@@ -885,7 +888,7 @@
     window.addEventListener("blur", stopScroll);
     window.addEventListener("scroll", handleScrollForProgress, { passive: true });
     window.addEventListener("beforeunload", saveProgressNow);
-    window.addEventListener("contextmenu", suppressBlankContextMenu);
+    if (!isWindows()) window.addEventListener("contextmenu", suppressBlankContextMenu);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     // One file-changed listener for the session (#97); which files are watched
