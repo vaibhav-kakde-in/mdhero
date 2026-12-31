@@ -5,10 +5,16 @@
 {#if $toasts.length > 0}
   <div class="toast-stack">
     {#each $toasts as toast (toast.id)}
-      <div class="toast">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <div class="toast toast-{toast.kind}" role={toast.kind === "error" ? "alert" : "status"}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="8" cy="8" r="6.5" />
-          <path d="M8 5v3.5M8 11h.01" />
+          {#if toast.kind === "success"}
+            <path d="M5.25 8.25l1.9 1.9 3.6-3.9" />
+          {:else if toast.kind === "info"}
+            <path d="M8 7.5V11M8 5h.01" />
+          {:else}
+            <path d="M8 5v3.5M8 11h.01" />
+          {/if}
         </svg>
         <span class="toast-text">{toast.message}</span>
       </div>
@@ -51,8 +57,27 @@
   }
 
   .toast svg {
-    color: #c0392b;
     flex-shrink: 0;
+  }
+
+  .toast-error svg {
+    color: #c0392b;
+  }
+
+  .toast-success svg {
+    color: #1e8e3e;
+  }
+
+  :global(html.dark) .toast-success svg {
+    color: #81c995;
+  }
+
+  .toast-info svg {
+    color: #0891B2;
+  }
+
+  :global(html.dark) .toast-info svg {
+    color: #22D3EE;
   }
 
   .toast-text {

@@ -58,6 +58,7 @@
   let showCopyMenu = $state(false);
   let showMoreMenu = $state(false);
   let copyFeedback = $state("");
+  let copyOk = $state(true);
   // Measured by bind:offsetHeight below. Publishing it lets the tab row and
   // the fixed editor sit under the toolbar even when it wraps to two rows.
   let height = $state(TOOLBAR_HEIGHT);
@@ -81,10 +82,26 @@
     closeAll();
   }
 
-  function toggleReaderControls() {
+  // The Aa panel points at the button that opened it: Aa itself, or More at
+  // the widths where Aa sits in that menu. It used to sit at a fixed place,
+  // with its arrow under Export PDF.
+  let aaButton = $state<HTMLButtonElement | null>(null);
+  let moreButton = $state<HTMLButtonElement | null>(null);
+  let readerOpener: HTMLElement | null = null;
+  let readerAnchor = $state<DOMRect | null>(null);
+
+  function measureReaderAnchor() {
+    const box = readerOpener?.getBoundingClientRect();
+    // Hidden (e.g. Aa after the window narrowed): point at More instead.
+    readerAnchor = box && box.width > 0 ? box : moreButton?.getBoundingClientRect() ?? null;
+  }
+
+  function toggleReaderControls(opener: HTMLElement | null = aaButton) {
     const next = !showReaderControls;
     closeAll();
     showReaderControls = next;
+    readerOpener = opener;
+    if (next) measureReaderAnchor();
   }
 
   function toggleCopyMenu() {
@@ -127,6 +144,7 @@
     const article = globalThis.document?.querySelector("article.prose");
     if (!article || !$document.content) return;
     const success = await copyAsRichText(article.innerHTML, $document.content);
+    copyOk = success;
     copyFeedback = success ? translate("common.copied") : translate("common.copyFailed");
     showCopyMenu = false;
     setTimeout(() => (copyFeedback = ""), 1500);
@@ -135,6 +153,7 @@
   async function handleCopyMarkdown() {
     if (!$document.content) return;
     const success = await copyAsMarkdown($document.content);
+    copyOk = success;
     copyFeedback = success ? translate("common.copied") : translate("common.copyFailed");
     showCopyMenu = false;
     setTimeout(() => (copyFeedback = ""), 1500);
@@ -149,12 +168,12 @@
     closeAll();
     if (kind === "rich") await handleCopyRichText();
     else await handleCopyMarkdown();
-    if (copyFeedback) showToast(copyFeedback, 1600);
+    if (copyFeedback) showToast(copyFeedback, 1600, copyOk ? "success" : "error");
   }
 
 </script>
 
-<svelte:window onkeydowncapture={handleMenuKeydown} />
+<svelte:window onkeydowncapture={handleMenuKeydown} onresize={() => showReaderControls && measureReaderAnchor()} />
 
 <header class="toolbar" bind:offsetHeight={height}>
   <div class="toolbar-left">
@@ -230,7 +249,8 @@
     </button>
 
     <button
-      onclick={toggleReaderControls}
+      bind:this={aaButton}
+      onclick={() => toggleReaderControls(aaButton)}
       class="btn btn-icon icon-secondary"
       class:active={showReaderControls}
       disabled={!$document.renderedHtml}
@@ -317,6 +337,7 @@
 
     <div class="relative more-wrap">
       <button
+        bind:this={moreButton}
         onclick={toggleMoreMenu}
         class="btn btn-icon"
         class:active={showMoreMenu}
@@ -332,7 +353,7 @@
           <button class="dropdown-item more-url" onclick={() => { closeAll(); onUrl(); }}>
             <span>{$t('toolbar.openUrlTitle')}</span>
           </button>
-          <button class="dropdown-item" disabled={!$document.renderedHtml} onclick={toggleReaderControls}>
+          <button class="dropdown-item" disabled={!$document.renderedHtml} onclick={() => toggleReaderControls(moreButton)}>
             <span>{$t('toolbar.readerTitle')}</span>
           </button>
           <button class="dropdown-item" disabled={!$document.renderedHtml} onclick={toggleWidthMode}>
@@ -431,7 +452,7 @@
   <div class="fixed inset-0 z-[9]" onclick={closeAll} onkeydown={() => {}}></div>
 {/if}
 
-<ReaderControls visible={showReaderControls} />
+<ReaderControls visible={showReaderControls} anchor={readerAnchor} />
 
 <style>
   /* Three columns with equal side tracks keep the mode switcher dead-centre
