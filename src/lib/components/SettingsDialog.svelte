@@ -269,7 +269,7 @@
     align-items: flex-start;
     justify-content: center;
     padding-top: 10vh;
-    background: rgba(0, 0, 0, 0.25);
+    background: var(--backdrop);
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
   }
@@ -277,19 +277,13 @@
   .dialog {
     width: 640px;
     max-height: 75vh;
-    background: white;
-    border: 1px solid #e5e5ea;
-    border-radius: 12px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.15), 0 4px 16px rgba(0,0,0,0.08);
+    background: var(--bg-overlay);
+    border: 1px solid var(--border-overlay);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-dialog);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-  }
-
-  :global(html.dark) .dialog {
-    background: #2c2c2e;
-    border-color: #3a3a3c;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
   }
 
   .dialog-header {
@@ -297,22 +291,14 @@
     align-items: center;
     justify-content: space-between;
     padding: 14px 16px;
-    border-bottom: 1px solid #f2f2f7;
-  }
-
-  :global(html.dark) .dialog-header {
-    border-bottom-color: #3a3a3c;
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .dialog-title {
     font-size: 15px;
     font-weight: 600;
-    color: #1c1c1e;
+    color: var(--text);
     margin: 0;
-  }
-
-  :global(html.dark) .dialog-title {
-    color: #e5e5e7;
   }
 
   .dialog-close {
@@ -323,19 +309,18 @@
     height: 28px;
     border: none;
     background: none;
-    color: #aeaeb2;
-    border-radius: 6px;
+    color: var(--text-faint);
+    border-radius: var(--radius-sm);
     cursor: pointer;
-    transition: background 0.12s;
+    transition: background var(--duration-fast);
   }
 
   .dialog-close:hover {
-    background: #f2f2f7;
+    background: var(--bg-overlay-hover);
     color: #636366;
   }
 
   :global(html.dark) .dialog-close:hover {
-    background: #3a3a3c;
     color: #e5e5e7;
   }
 
@@ -350,18 +335,14 @@
   }
 
   .settings-section + .settings-section {
-    border-top: 1px solid #f2f2f7;
+    border-top: 1px solid var(--border-subtle);
     margin-top: 16px;
-  }
-
-  :global(html.dark) .settings-section + .settings-section {
-    border-top-color: #3a3a3c;
   }
 
   .section-title {
     font-size: 11px;
     font-weight: 600;
-    color: #aeaeb2;
+    color: var(--text-faint);
     text-transform: uppercase;
     letter-spacing: 0.5px;
     margin: 0 0 10px;
@@ -369,7 +350,7 @@
 
   .section-hint {
     font-size: 11.5px;
-    color: #8e8e93;
+    color: var(--text-muted);
     margin: -6px 0 12px;
     line-height: 1.4;
     max-width: 52ch;
@@ -394,22 +375,14 @@
 
   .setting-label {
     font-size: 13px;
-    color: #1c1c1e;
+    color: var(--text);
     font-weight: 500;
-  }
-
-  :global(html.dark) .setting-label {
-    color: #e5e5e7;
   }
 
   .setting-hint {
     font-size: 11px;
-    color: #8e8e93;
+    color: var(--text-muted);
     line-height: 1.4;
-  }
-
-  :global(html.dark) .setting-hint {
-    color: #8e8e93;
   }
 
   .setting-switch {
@@ -417,11 +390,11 @@
     appearance: none;
     width: 36px;
     height: 20px;
-    background: #e5e5ea;
-    border-radius: 10px;
+    background: var(--bg-fill);
+    border-radius: var(--radius-lg);
     position: relative;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background var(--duration);
     flex-shrink: 0;
     margin: 0;
   }
@@ -431,26 +404,20 @@
     max-width: 220px;
     padding: 5px 8px;
     font-size: 12px;
-    color: #1c1c1e;
-    background: #f9f9fb;
-    border: 1px solid #e5e5ea;
+    color: var(--text);
+    background: var(--bg-inset);
+    border: 1px solid var(--border-overlay);
     border-radius: 7px;
     outline: none;
     cursor: pointer;
   }
 
   :global(html.dark) .setting-select {
-    background: #1c1c1e;
     border-color: #3a3a3c;
-    color: #e5e5e7;
   }
 
   .setting-select:focus {
-    border-color: #0891B2;
-  }
-
-  :global(html.dark) .setting-switch {
-    background: #3a3a3c;
+    border-color: var(--accent-solid);
   }
 
   .setting-switch::before {
@@ -462,7 +429,7 @@
     background: white;
     top: 2px;
     left: 2px;
-    transition: transform 0.15s;
+    transition: transform var(--duration);
     box-shadow: 0 1px 2px rgba(0,0,0,0.15);
   }
 

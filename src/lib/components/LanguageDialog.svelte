@@ -60,39 +60,29 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.25);
+    background: var(--backdrop);
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
   }
 
   .lang-dialog {
     width: 320px;
-    background: white;
-    border: 1px solid #e5e5ea;
-    border-radius: 12px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.15), 0 4px 16px rgba(0,0,0,0.08);
+    background: var(--bg-overlay);
+    border: 1px solid var(--border-overlay);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-dialog);
     padding: 18px 16px 14px;
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
 
-  :global(html.dark) .lang-dialog {
-    background: #2c2c2e;
-    border-color: #3a3a3c;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
-  }
-
   .lang-title {
     font-size: 15px;
     font-weight: 600;
-    color: #1c1c1e;
+    color: var(--text);
     margin: 0;
     text-align: center;
-  }
-
-  :global(html.dark) .lang-title {
-    color: #e5e5e7;
   }
 
   .lang-list {
@@ -108,43 +98,35 @@
     gap: 12px;
     padding: 8px 12px;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: none;
     cursor: pointer;
-    transition: background 0.12s, border-color 0.12s;
+    transition: background var(--duration-fast), border-color var(--duration-fast);
   }
 
   .lang-option:hover {
-    background: #f2f2f7;
-  }
-
-  :global(html.dark) .lang-option:hover {
-    background: #3a3a3c;
+    background: var(--bg-overlay-hover);
   }
 
   .lang-option.selected {
-    border-color: #0891B2;
+    border-color: var(--accent-solid);
     background: rgba(8, 145, 178, 0.06);
   }
 
   .lang-native {
     font-size: 14px;
     font-weight: 500;
-    color: #1c1c1e;
-  }
-
-  :global(html.dark) .lang-native {
-    color: #e5e5e7;
+    color: var(--text);
   }
 
   .lang-english {
     font-size: 11px;
-    color: #8e8e93;
+    color: var(--text-muted);
   }
 
   .lang-hint {
     font-size: 11px;
-    color: #8e8e93;
+    color: var(--text-muted);
     text-align: center;
     margin: 0;
     line-height: 1.4;

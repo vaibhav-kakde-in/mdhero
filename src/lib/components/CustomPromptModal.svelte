@@ -162,7 +162,7 @@
     align-items: flex-start;
     justify-content: center;
     padding-top: 10vh;
-    background: rgba(0, 0, 0, 0.25);
+    background: var(--backdrop);
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
   }
@@ -170,19 +170,13 @@
   .dialog {
     width: 520px;
     max-height: 80vh;
-    background: white;
-    border: 1px solid #e5e5ea;
-    border-radius: 12px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15), 0 4px 16px rgba(0, 0, 0, 0.08);
+    background: var(--bg-overlay);
+    border: 1px solid var(--border-overlay);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-dialog);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-  }
-
-  :global(html.dark) .dialog {
-    background: #2c2c2e;
-    border-color: #3a3a3c;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
   }
 
   .dialog-header {
@@ -190,22 +184,14 @@
     align-items: center;
     justify-content: space-between;
     padding: 14px 16px;
-    border-bottom: 1px solid #f2f2f7;
-  }
-
-  :global(html.dark) .dialog-header {
-    border-bottom-color: #3a3a3c;
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .dialog-title {
     font-size: 15px;
     font-weight: 600;
-    color: #1c1c1e;
+    color: var(--text);
     margin: 0;
-  }
-
-  :global(html.dark) .dialog-title {
-    color: #e5e5e7;
   }
 
   .dialog-close {
@@ -216,19 +202,18 @@
     height: 28px;
     border: none;
     background: none;
-    color: #aeaeb2;
-    border-radius: 6px;
+    color: var(--text-faint);
+    border-radius: var(--radius-sm);
     cursor: pointer;
-    transition: background 0.12s;
+    transition: background var(--duration-fast);
   }
 
   .dialog-close:hover {
-    background: #f2f2f7;
+    background: var(--bg-overlay-hover);
     color: #636366;
   }
 
   :global(html.dark) .dialog-close:hover {
-    background: #3a3a3c;
     color: #e5e5e7;
   }
 
@@ -255,87 +240,69 @@
   .field-label {
     font-size: 12px;
     font-weight: 600;
-    color: #636366;
+    color: var(--text-secondary);
     text-transform: uppercase;
     letter-spacing: 0.3px;
-  }
-
-  :global(html.dark) .field-label {
-    color: #aeaeb2;
   }
 
   .field-hint {
     font-weight: 400;
     text-transform: none;
     letter-spacing: 0;
-    color: #aeaeb2;
+    color: var(--text-faint);
     margin-left: 6px;
   }
 
   .selection-box {
-    background: #f2f2f7;
-    border: 1px solid #e5e5ea;
-    border-radius: 8px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--border-overlay);
+    border-radius: var(--radius-md);
     padding: 10px 12px;
     font-size: 13px;
-    color: #1c1c1e;
+    color: var(--text);
     max-height: 120px;
     overflow-y: auto;
     white-space: pre-wrap;
     word-break: break-word;
   }
 
-  :global(html.dark) .selection-box {
-    background: #1c1c1e;
-    border-color: #3a3a3c;
-    color: #e5e5e7;
-  }
-
   .no-selection-hint {
     font-size: 12px;
-    color: #8e8e93;
+    color: var(--text-muted);
     margin: 0;
     padding: 6px 0;
   }
 
   .prompt-input {
     width: 100%;
-    background: white;
-    border: 1px solid #d1d1d6;
-    border-radius: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
     padding: 10px 12px;
     font-size: 13px;
-    color: #1c1c1e;
+    color: var(--text);
     font-family: inherit;
     resize: vertical;
     line-height: 1.45;
   }
 
   :global(html.dark) .prompt-input {
-    background: #1c1c1e;
     border-color: #3a3a3c;
-    color: #e5e5e7;
   }
 
   .prompt-input:focus {
     outline: none;
-    border-color: #0891b2;
+    border-color: var(--accent-solid);
   }
 
   .provider-select {
-    background: white;
-    border: 1px solid #d1d1d6;
-    border-radius: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
     padding: 5px 8px;
     font-size: 13px;
-    color: #1c1c1e;
+    color: var(--text);
     font-family: inherit;
-  }
-
-  :global(html.dark) .provider-select {
-    background: #1c1c1e;
-    border-color: #3a3a3c;
-    color: #e5e5e7;
   }
 
   .no-providers {
@@ -352,7 +319,7 @@
     color: #c44;
     padding: 6px 10px;
     background: #fef2f2;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
   }
 
   :global(html.dark) .error {
@@ -365,11 +332,7 @@
     justify-content: flex-end;
     gap: 8px;
     padding: 12px 16px;
-    border-top: 1px solid #f2f2f7;
-  }
-
-  :global(html.dark) .dialog-footer {
-    border-top-color: #3a3a3c;
+    border-top: 1px solid var(--border-subtle);
   }
 
   .btn {
@@ -379,17 +342,12 @@
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
-    transition: background 0.12s, opacity 0.12s;
+    transition: background var(--duration-fast), opacity var(--duration-fast);
   }
 
   .btn-secondary {
-    background: #f2f2f7;
-    color: #1c1c1e;
-  }
-
-  :global(html.dark) .btn-secondary {
-    background: #3a3a3c;
-    color: #e5e5e7;
+    background: var(--bg-overlay-hover);
+    color: var(--text);
   }
 
   .btn-secondary:hover {
@@ -401,12 +359,12 @@
   }
 
   .btn-primary {
-    background: #0891b2;
-    color: white;
+    background: var(--accent-solid);
+    color: var(--on-accent);
   }
 
   .btn-primary:hover:not(:disabled) {
-    background: #0e7490;
+    background: var(--accent-solid-hover);
   }
 
   .btn-primary:disabled {

@@ -60,18 +60,12 @@
     align-items: center;
     gap: 12px;
     padding: 10px 14px;
-    background: white;
-    border: 1px solid #e5e5ea;
-    border-radius: 10px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.06);
+    background: var(--bg-overlay);
+    border: 1px solid var(--border-overlay);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-menu);
     font-size: 12px;
     animation: slideUp 0.3s ease-out;
-  }
-
-  :global(html.dark) .update-toast {
-    background: #2c2c2e;
-    border-color: #3a3a3c;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
   }
 
   @keyframes slideUp {
@@ -83,11 +77,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    color: #1c1c1e;
-  }
-
-  :global(html.dark) .update-content {
-    color: #e5e5e7;
+    color: var(--text);
   }
 
   .update-content svg {
@@ -109,34 +99,29 @@
     font-size: 11px;
     font-weight: 500;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background var(--duration);
     white-space: nowrap;
   }
 
   .update-btn.download {
-    background: #0891B2;
-    color: white;
+    background: var(--accent-solid);
+    color: var(--on-accent);
   }
 
   .update-btn.download:hover {
-    background: #0E7490;
+    background: var(--accent-solid-hover);
   }
 
   .update-btn.dismiss {
     background: transparent;
-    color: #8e8e93;
+    color: var(--text-muted);
   }
 
   .update-btn.dismiss:hover {
-    background: #f2f2f7;
-    color: #636366;
-  }
-
-  :global(html.dark) .update-btn.dismiss:hover {
-    background: #3a3a3c;
-    color: #aeaeb2;
+    background: var(--bg-overlay-hover);
+    color: var(--text-secondary);
   }
 
   @media print {

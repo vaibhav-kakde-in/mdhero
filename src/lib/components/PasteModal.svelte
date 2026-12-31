@@ -248,19 +248,13 @@
   .modal {
     width: 600px;
     max-height: 80vh;
-    background: white;
-    border: 1px solid #e5e5ea;
-    border-radius: 12px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.15), 0 4px 16px rgba(0,0,0,0.08);
+    background: var(--bg-overlay);
+    border: 1px solid var(--border-overlay);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-dialog);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-  }
-
-  :global(html.dark) .modal {
-    background: #2c2c2e;
-    border-color: #3a3a3c;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
   }
 
   .modal-header {
@@ -268,11 +262,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 14px 16px;
-    border-bottom: 1px solid #e5e5ea;
-  }
-
-  :global(html.dark) .modal-header {
-    border-bottom-color: #3a3a3c;
+    border-bottom: 1px solid var(--border-overlay);
   }
 
   .modal-header-left {
@@ -290,18 +280,14 @@
   .modal-title {
     font-size: 14px;
     font-weight: 600;
-    color: #1c1c1e;
+    color: var(--text);
     margin: 0;
-  }
-
-  :global(html.dark) .modal-title {
-    color: #e5e5e7;
   }
 
   .llm-badge {
     font-size: 10px;
     padding: 2px 8px;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     background: #fff3cd;
     color: #856404;
     font-weight: 500;
@@ -317,12 +303,8 @@
     align-items: center;
     gap: 5px;
     font-size: 12px;
-    color: #636366;
+    color: var(--text-tertiary);
     cursor: pointer;
-  }
-
-  :global(html.dark) .llm-toggle {
-    color: #8e8e93;
   }
 
   .llm-toggle input {
@@ -337,19 +319,18 @@
     height: 28px;
     border: none;
     background: none;
-    color: #aeaeb2;
-    border-radius: 6px;
+    color: var(--text-faint);
+    border-radius: var(--radius-sm);
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background var(--duration);
   }
 
   .modal-close:hover {
-    background: #f2f2f7;
+    background: var(--bg-overlay-hover);
     color: #636366;
   }
 
   :global(html.dark) .modal-close:hover {
-    background: #3a3a3c;
     color: #e5e5e7;
   }
 
@@ -364,27 +345,25 @@
     padding: 12px;
     font-size: 13px;
     font-family: "SF Mono", "JetBrains Mono", Menlo, monospace;
-    background: #f9f9fb;
-    border: 1px solid #e5e5ea;
-    border-radius: 8px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-overlay);
+    border-radius: var(--radius-md);
     resize: none;
     outline: none;
-    color: #1c1c1e;
-    transition: border-color 0.15s;
+    color: var(--text);
+    transition: border-color var(--duration);
   }
 
   :global(html.dark) .modal-textarea {
-    background: #1c1c1e;
     border-color: #3a3a3c;
-    color: #e5e5e7;
   }
 
   .modal-textarea:focus {
-    border-color: #0891B2;
+    border-color: var(--accent-solid);
   }
 
   .modal-textarea::placeholder {
-    color: #aeaeb2;
+    color: var(--text-faint);
   }
 
   .modal-footer {
@@ -392,16 +371,12 @@
     align-items: center;
     justify-content: space-between;
     padding: 12px 16px;
-    border-top: 1px solid #e5e5ea;
-  }
-
-  :global(html.dark) .modal-footer {
-    border-top-color: #3a3a3c;
+    border-top: 1px solid var(--border-overlay);
   }
 
   .modal-hint {
     font-size: 11px;
-    color: #aeaeb2;
+    color: var(--text-faint);
   }
 
   .modal-actions {
@@ -414,40 +389,31 @@
     font-size: 12px;
     font-weight: 500;
     background: none;
-    border: 1px solid #e5e5ea;
+    border: 1px solid var(--border-overlay);
     border-radius: 7px;
-    color: #636366;
+    color: var(--text-tertiary);
     cursor: pointer;
-    transition: background 0.15s;
-  }
-
-  :global(html.dark) .btn-cancel {
-    border-color: #3a3a3c;
-    color: #8e8e93;
+    transition: background var(--duration);
   }
 
   .btn-cancel:hover {
-    background: #f2f2f7;
-  }
-
-  :global(html.dark) .btn-cancel:hover {
-    background: #3a3a3c;
+    background: var(--bg-overlay-hover);
   }
 
   .btn-render {
     padding: 6px 18px;
     font-size: 12px;
     font-weight: 500;
-    background: #0891B2;
-    color: white;
+    background: var(--accent-solid);
+    color: var(--on-accent);
     border: none;
     border-radius: 7px;
     cursor: pointer;
-    transition: background 0.15s, opacity 0.15s;
+    transition: background var(--duration), opacity var(--duration);
   }
 
   .btn-render:hover {
-    background: #0E7490;
+    background: var(--accent-solid-hover);
   }
 
   .btn-render:disabled {
@@ -459,40 +425,31 @@
   .mode-tabs {
     display: flex;
     gap: 2px;
-    background: #f2f2f7;
-    border-radius: 6px;
+    background: var(--bg-sunken);
+    border-radius: var(--radius-sm);
     padding: 2px;
-  }
-
-  :global(html.dark) .mode-tabs {
-    background: #1c1c1e;
   }
 
   .mode-tab {
     padding: 4px 12px;
     font-size: 12px;
     font-weight: 500;
-    color: #636366;
+    color: var(--text-tertiary);
     background: none;
     border: none;
     border-radius: 5px;
     cursor: pointer;
-    transition: background 0.12s, color 0.12s;
-  }
-
-  :global(html.dark) .mode-tab {
-    color: #8e8e93;
+    transition: background var(--duration-fast), color var(--duration-fast);
   }
 
   .mode-tab.active {
     background: white;
-    color: #1c1c1e;
+    color: var(--text);
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
   }
 
   :global(html.dark) .mode-tab.active {
     background: #3a3a3c;
-    color: #e5e5e7;
   }
 
   /* URL input */
@@ -506,26 +463,24 @@
     padding: 10px 12px;
     font-size: 13px;
     font-family: "SF Mono", "JetBrains Mono", Menlo, monospace;
-    background: #f9f9fb;
-    border: 1px solid #e5e5ea;
-    border-radius: 8px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-overlay);
+    border-radius: var(--radius-md);
     outline: none;
-    color: #1c1c1e;
-    transition: border-color 0.15s;
+    color: var(--text);
+    transition: border-color var(--duration);
   }
 
   :global(html.dark) .url-input {
-    background: #1c1c1e;
     border-color: #3a3a3c;
-    color: #e5e5e7;
   }
 
   .url-input:focus {
-    border-color: #0891B2;
+    border-color: var(--accent-solid);
   }
 
   .url-input::placeholder {
-    color: #aeaeb2;
+    color: var(--text-faint);
     font-size: 12px;
   }
 
@@ -535,7 +490,7 @@
     font-size: 12px;
     color: #ff3b30;
     background: #fff0f0;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
   }
 
   :global(html.dark) .url-error {
@@ -546,15 +501,10 @@
   .url-hints {
     margin-top: 16px;
     padding: 12px;
-    background: #f9f9fb;
-    border-radius: 8px;
+    background: var(--bg-inset);
+    border-radius: var(--radius-md);
     font-size: 12px;
-    color: #636366;
-  }
-
-  :global(html.dark) .url-hints {
-    background: #1c1c1e;
-    color: #8e8e93;
+    color: var(--text-tertiary);
   }
 
   .url-hints-title {
@@ -563,7 +513,7 @@
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.3px;
-    color: #aeaeb2;
+    color: var(--text-faint);
   }
 
   .url-hints ul {
@@ -580,14 +530,9 @@
   .url-hints code {
     font-size: 11px;
     padding: 1px 4px;
-    background: #e5e5ea;
+    background: var(--bg-sunken-hover);
     border-radius: 3px;
-    color: #636366;
-  }
-
-  :global(html.dark) .url-hints code {
-    background: #2c2c2e;
-    color: #aeaeb2;
+    color: var(--text-secondary);
   }
 
   @media print {

@@ -35,30 +35,23 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: white;
-    border: 1px solid #e5e5ea;
+    background: var(--bg-overlay);
+    border: 1px solid var(--border-overlay);
     border-radius: 50%;
     box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    color: #636366;
+    color: var(--text-secondary);
     cursor: pointer;
-    transition: opacity 0.2s, background 0.15s;
+    transition: opacity 0.2s, background var(--duration);
     opacity: 0.7;
   }
 
   .scroll-top:hover {
     opacity: 1;
-    background: #f2f2f7;
+    background: var(--bg-overlay-hover);
   }
 
   :global(html.dark) .scroll-top {
-    background: #2c2c2e;
-    border-color: #3a3a3c;
-    color: #aeaeb2;
     box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-  }
-
-  :global(html.dark) .scroll-top:hover {
-    background: #3a3a3c;
   }
 
   @media print {

@@ -1580,13 +1580,8 @@
 
 <style>
   .page-root {
-    background: #fafafa;
-    color: #1c1c1e;
-  }
-
-  :global(html.dark) .page-root {
-    background: #161618;
-    color: #e5e5e7;
+    background: var(--bg);
+    color: var(--text);
   }
 
   .state-center {
@@ -1598,7 +1593,7 @@
 
   .state-text {
     font-size: 14px;
-    color: #aeaeb2;
+    color: var(--text-faint);
   }
 
   .pulse {
@@ -1621,13 +1616,13 @@
 
   .error-msg {
     font-size: 13px;
-    color: #8e8e93;
+    color: var(--text-muted);
     line-height: 1.5;
   }
 
   .content-main {
     padding-bottom: 4rem;
-    transition: padding-left 0.15s ease;
+    transition: padding-left var(--duration) ease;
   }
 
   /* Split preview pane (#19): fixed right half, mirroring the editor's fixed
@@ -1643,7 +1638,7 @@
     overflow-y: auto;
     padding-bottom: 4rem;
     z-index: 1;
-    background: #fafafa;
+    background: var(--bg);
   }
 
   /* The preview on the left instead (#233): the editor takes the right half
@@ -1651,10 +1646,6 @@
   .split-preview.left {
     left: var(--tabs-w, 0px);
     right: calc((100% - var(--tabs-w, 0px)) / 2);
-  }
-
-  :global(html.dark) .split-preview {
-    background: #161618;
   }
 
   .content-main.toc-spaced {
@@ -1679,7 +1670,7 @@
      status bar) offset themselves by the same variable. */
   .doc-area {
     padding-left: var(--tabs-w, 0px);
-    transition: padding-left 0.15s ease;
+    transition: padding-left var(--duration) ease;
   }
 
   :global(html.tabs-resizing) {

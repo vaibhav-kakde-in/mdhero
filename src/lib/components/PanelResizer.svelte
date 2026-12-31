@@ -250,19 +250,13 @@
     left: 2px;
     width: 2px;
     background: transparent;
-    transition: background 0.15s;
+    transition: background var(--duration);
   }
 
   .panel-resizer:hover::after,
   .panel-resizer:focus-visible::after,
   .panel-resizer.dragging::after {
-    background: #0891B2;
-  }
-
-  :global(html.dark) .panel-resizer:hover::after,
-  :global(html.dark) .panel-resizer:focus-visible::after,
-  :global(html.dark) .panel-resizer.dragging::after {
-    background: #22D3EE;
+    background: var(--accent);
   }
 
   @media print {

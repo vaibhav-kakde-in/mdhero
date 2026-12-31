@@ -53,15 +53,13 @@
     padding: 4px 16px;
     font-size: 11px;
     color: #aeaeb2;
-    background: rgba(250, 250, 250, 0.85);
+    background: var(--bg-chrome);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    border-top: 1px solid #e5e5ea;
+    border-top: 1px solid var(--border);
   }
 
   :global(html.dark) .status-bar {
-    background: rgba(22, 22, 24, 0.85);
-    border-top-color: #2c2c2e;
     color: #636366;
   }
 
