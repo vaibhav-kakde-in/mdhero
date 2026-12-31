@@ -766,7 +766,7 @@ mod tests {
 }
 
 #[cfg(test)]
-mod test_support {
+pub(crate) mod test_support {
     use std::fs;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicUsize, Ordering};

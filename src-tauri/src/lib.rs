@@ -1,4 +1,6 @@
 mod commands;
+mod disk;
+mod folder_scan;
 pub mod menu;
 mod print;
 mod single_window;
@@ -134,6 +136,7 @@ pub fn run() {
         .manage(watcher::WatcherState::default())
         .manage(OpenedFiles::default())
         .manage(commands::LaunchDirectory(std::env::current_dir()))
+        .manage(folder_scan::ScanState::default())
         .invoke_handler(tauri::generate_handler![
             commands::read_markdown_file,
             commands::write_markdown_file,
@@ -142,6 +145,8 @@ pub fn run() {
             commands::allow_assets,
             commands::list_claude_plans,
             commands::list_folder_md_files,
+            folder_scan::scan_pinned_folders,
+            folder_scan::cancel_pinned_scan,
             commands::quit_app,
             commands::show_ai_context_menu,
             watcher::watch_file,

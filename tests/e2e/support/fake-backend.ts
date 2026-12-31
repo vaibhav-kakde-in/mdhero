@@ -125,6 +125,14 @@ export function installFakeBackend(seed: FakeSeed): void {
         .map((p) => ({ name: p.split("/").pop(), path: p, rel_path: p.slice(root.length), modified: modified.get(p) ?? 0 }))
         .sort((a, b) => b.modified - a.modified);
     },
+    scan_pinned_folders: ({ folders, maxFiles }) => ({
+      groups: folders.map((folder: string) => {
+        const files = appCommands.list_folder_md_files({ folder }) as unknown[];
+        return maxFiles === 0 ? files : files.slice(0, 50);
+      }),
+      directories: 0, workers: 1, cancelled: false,
+    }),
+    cancel_pinned_scan: () => null,
     quit_app: () => null,
     show_ai_context_menu: () => null,
     watch_file: ({ path }) => {

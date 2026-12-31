@@ -222,6 +222,9 @@
     "closeTitle": "Cerrar (Esc)"
   },
   "settings": {
+    "scanProgress": "Explorando carpetas: {completed} / {discovered}",
+    "scanCancelled": "Exploración cancelada",
+    "scanRefresh": "Actualizar",
     "title": "Configuración",
     "behavior": "Comportamiento",
     "theme": "Tema",

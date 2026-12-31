@@ -222,6 +222,9 @@
     "closeTitle": "Close (Esc)"
   },
   "settings": {
+    "scanProgress": "Scanning folders: {completed} / {discovered}",
+    "scanCancelled": "Scan cancelled",
+    "scanRefresh": "Refresh",
     "title": "Settings",
     "behavior": "Behavior",
     "theme": "Theme",

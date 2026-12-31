@@ -222,6 +222,9 @@
     "closeTitle": "Fermer (Échap)"
   },
   "settings": {
+    "scanProgress": "Analyse des dossiers : {completed} / {discovered}",
+    "scanCancelled": "Analyse annulée",
+    "scanRefresh": "Actualiser",
     "title": "Paramètres",
     "behavior": "Comportement",
     "theme": "Thème",
