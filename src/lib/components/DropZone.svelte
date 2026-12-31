@@ -58,7 +58,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(88, 86, 214, 0.08);
+    background: rgba(8, 145, 178, 0.08); /* the accent, as on the box below; was a stray purple */
     backdrop-filter: blur(2px);
     pointer-events: none;
   }

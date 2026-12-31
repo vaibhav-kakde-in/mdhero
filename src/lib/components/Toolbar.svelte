@@ -598,7 +598,7 @@
 
   .current-heading {
     font-size: 11px;
-    color: var(--text-faint);
+    color: var(--text-quiet);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

@@ -649,20 +649,18 @@
 
   .item-path {
     font-size: 11px;
-    color: #aeaeb2;
+    color: var(--text-quiet);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  :global(html.dark) .item-path { color: #636366; }
 
   .item-time {
     font-size: 11px;
-    color: #c7c7cc;
+    color: var(--text-quiet);
     white-space: nowrap;
     flex-shrink: 0;
   }
-  :global(html.dark) .item-time { color: #48484a; }
 
   /* Panels grid — recents + plans + folders, 2 columns max */
   .panels-grid {

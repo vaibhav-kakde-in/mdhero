@@ -599,7 +599,7 @@
 
   .file-path {
     font-size: 11px;
-    color: var(--text-faint);
+    color: var(--text-quiet);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -607,13 +607,9 @@
 
   .file-time {
     font-size: 11px;
-    color: #c7c7cc;
+    color: var(--text-quiet);
     white-space: nowrap;
     flex-shrink: 0;
-  }
-
-  :global(html.dark) .file-time {
-    color: #48484a;
   }
 
   .empty-list {

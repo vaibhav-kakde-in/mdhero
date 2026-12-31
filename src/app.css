@@ -89,7 +89,8 @@ article.md-content.dir-ltr [dir="auto"] {
   --text-secondary: #636366;
   --text-tertiary: #636366;
   --text-muted: #8e8e93;
-  --text-faint: #aeaeb2;
+  --text-faint: #aeaeb2; /* icons, placeholders: not for text that has to be read */
+  --text-quiet: #6e6e73; /* text that recedes but must be read: 4.5:1 or more on every surface */
   --on-accent: #ffffff;
 
   --border-chrome: #e5e5e5; /* toolbar and pane dividers */
@@ -133,6 +134,7 @@ html.dark {
   --text: #e5e5e7;
   --text-secondary: #aeaeb2;
   --text-tertiary: #8e8e93;
+  --text-quiet: #98989d;
 
   --border-chrome: #2c2c2e;
   --border: #2c2c2e;

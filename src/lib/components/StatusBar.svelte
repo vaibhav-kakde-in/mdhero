@@ -52,15 +52,11 @@
     gap: 6px;
     padding: 4px 16px;
     font-size: 11px;
-    color: #aeaeb2;
+    color: var(--text-quiet);
     background: var(--bg-chrome);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border-top: 1px solid var(--border);
-  }
-
-  :global(html.dark) .status-bar {
-    color: #636366;
   }
 
   .sep {
