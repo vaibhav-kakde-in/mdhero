@@ -22,6 +22,7 @@ import en from "./locales/en.json";
 import de from "./locales/de.json";
 import es from "./locales/es.json";
 import fr from "./locales/fr.json";
+import ru from "./locales/ru.json";
 import zhCN from "./locales/zh-CN.json";
 import type { MessageKey, MessageParams } from "./types";
 
@@ -34,6 +35,7 @@ export const SUPPORTED_LOCALES = [
   { code: "de", label: "German", nativeName: "Deutsch" },
   { code: "es", label: "Spanish", nativeName: "Español" },
   { code: "fr", label: "French", nativeName: "Français" },
+  { code: "ru", label: "Russian", nativeName: "Русский" },
   { code: "zh-CN", label: "Chinese (Simplified)", nativeName: "简体中文" },
 ] as const;
 
@@ -58,6 +60,7 @@ const messages: Record<Locale, Record<string, string>> = {
   de: flatten(de),
   es: flatten(es),
   fr: flatten(fr),
+  ru: flatten(ru),
   "zh-CN": flatten(zhCN),
 };
 
