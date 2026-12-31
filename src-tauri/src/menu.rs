@@ -53,9 +53,15 @@ pub fn create_menu_with_labels<R: Runtime>(
                 true,
                 None::<&str>,
             )?,
+            // macOS only. On Windows, Hide takes the window off the taskbar and
+            // nothing outside the app can bring it back (#291).
+            #[cfg(target_os = "macos")]
             &PredefinedMenuItem::separator(app)?,
+            #[cfg(target_os = "macos")]
             &PredefinedMenuItem::hide(app, predefined_label(labels, "menu.hide"))?,
+            #[cfg(target_os = "macos")]
             &PredefinedMenuItem::hide_others(app, predefined_label(labels, "menu.hideOthers"))?,
+            #[cfg(target_os = "macos")]
             &PredefinedMenuItem::show_all(app, predefined_label(labels, "menu.showAll"))?,
             &PredefinedMenuItem::separator(app)?,
             // Custom Quit (not PredefinedMenuItem::quit) so Cmd+Q / menu Quit
