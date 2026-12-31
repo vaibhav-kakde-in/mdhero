@@ -300,9 +300,16 @@ export function unwatchFile(path: string): void {
 }
 
 export function getBaseDir(path: string): string {
+  const isUnc = path.startsWith("\\\\");
   const normalized = path.replace(/\\/g, "/");
   const idx = normalized.lastIndexOf("/");
-  return idx >= 0 ? normalized.slice(0, idx) : ".";
+  if (idx < 0) return ".";
+  const dir = normalized.slice(0, idx);
+  if (isUnc) {
+    // Keep the UNC prefix and backslashes so resolveLocalPath recognizes it as UNC.
+    return dir.length <= 2 ? "\\\\" : `\\\\${dir.slice(2).replace(/\//g, "\\")}`;
+  }
+  return dir;
 }
 
 export async function resolvePath(path: string): Promise<string> {

@@ -550,16 +550,23 @@ function isAbsolutePath(path: string): boolean {
 }
 
 function normalizePath(path: string): string {
-  const isWindowsPath = /^[a-zA-Z]:[\\/]/.test(path) || path.startsWith("\\\\");
+  const isUnc = path.startsWith("\\\\");
+  const isWindowsPath = isUnc || /^[a-zA-Z]:[\\/]/.test(path);
   const separator = isWindowsPath ? "\\" : "/";
   const normalized = path.replace(/[\\/]+/g, separator);
-  const prefix = normalized.startsWith(separator) ? separator : "";
+  const prefix = isUnc
+    ? "\\\\"
+    : normalized.startsWith(separator)
+      ? separator
+      : "";
   const parts = normalized.split(separator);
   const stack: string[] = [];
+  // Do not pop server or share when normalizing `..` on a UNC path.
+  const minDepth = isUnc ? 2 : 0;
 
   for (const part of parts) {
     if (!part || part === ".") continue;
-    if (part === ".." && stack.length > 0 && stack[stack.length - 1] !== "..") {
+    if (part === ".." && stack.length > minDepth && stack[stack.length - 1] !== "..") {
       stack.pop();
     } else if (part !== ".." || !prefix) {
       stack.push(part);
