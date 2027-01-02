@@ -195,6 +195,12 @@ jobs:
           APPLE_SIGNING_IDENTITY: ${{ github.event_name == 'pull_request' && '-' || secrets.APPLE_SIGNING_IDENTITY }}
         run: ./quicklook/build-appex.sh
 
+      # Use the measured size-optimized release profile on Windows x64.
+      - name: Optimize Windows x64 executable size
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        run: Add-Content -Path $env:GITHUB_ENV -Value 'CARGO_PROFILE_RELEASE_OPT_LEVEL=z'
+
       - name: Build
         uses: tauri-apps/tauri-action@v0
         env:
