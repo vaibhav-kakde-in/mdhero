@@ -37,11 +37,7 @@
     max-width: 720px;
     margin: 0 auto;
     padding: 10px 32px;
-    border-bottom: 1px solid #e5e5ea;
-  }
-
-  :global(html.dark) .fm-bar {
-    border-bottom-color: #2c2c2e;
+    border-bottom: 1px solid var(--border);
   }
 
   .fm-field {
@@ -55,16 +51,12 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.4px;
-    color: #aeaeb2;
+    color: var(--text-faint);
   }
 
   .fm-value {
     font-size: 12px;
-    color: #636366;
-  }
-
-  :global(html.dark) .fm-value {
-    color: #8e8e93;
+    color: var(--text-tertiary);
   }
 
   @media print {

@@ -57,14 +57,109 @@ article.md-content.dir-ltr [dir="auto"] {
   -moz-osx-font-smoothing: grayscale;
 }
 
-html {
-  background-color: #fafafa;
-  color: #1c1c1e;
+/* Design variables for the app's chrome (toolbar, tabs, menus, dialogs,
+   panels). Components use these instead of their own colours, and dark mode
+   is the same names with other values, below. The rendered document is not on
+   these: MarkdownRenderer's <style> also ships in the Quick Look extension,
+   which doesn't load this file.
+
+   Surfaces stack: the window (--bg) carries cards (--bg-card) and overlays
+   (--bg-overlay: dialogs, menus, popovers, toasts). In dark mode each layer is
+   lighter than the one under it, so hover, inset and border have one variable
+   for the window and one for overlays.
+
+   A variable with no value under html.dark (--backdrop, --text-muted,
+   --text-faint, --on-accent, --accent-solid, --accent-solid-hover, --danger,
+   the radii and durations) is the same in both themes on purpose, as it was
+   before these variables. Giving one a dark value is a design change. */
+:root {
+  --bg: #fafafa;
+  --bg-chrome: rgba(250, 250, 250, 0.85); /* translucent toolbar and status bar */
+  --bg-card: #ffffff;
+  --bg-overlay: #ffffff;
+  --bg-hover: #f2f2f7; /* hover on the window or a card */
+  --bg-overlay-hover: #f2f2f7; /* hover inside an overlay */
+  --bg-inset: #f9f9fb; /* text fields inside an overlay */
+  --bg-sunken: #f2f2f7; /* the track of a segmented control, ghost buttons */
+  --bg-sunken-hover: #e5e5ea;
+  --bg-fill: #e5e5ea; /* count badges, switch tracks */
+  --backdrop: rgba(0, 0, 0, 0.25);
+
+  --text: #1c1c1e;
+  --text-secondary: #636366;
+  --text-tertiary: #636366;
+  --text-muted: #8e8e93;
+  --text-faint: #aeaeb2; /* icons, placeholders: not for text that has to be read */
+  --text-quiet: #6e6e73; /* text that recedes but must be read: 4.5:1 or more on every surface */
+  --on-accent: #ffffff;
+
+  --border-chrome: #e5e5e5; /* toolbar and pane dividers */
+  --border: #e5e5ea; /* on the window or a card */
+  --border-overlay: #e5e5ea; /* inside an overlay */
+  --border-subtle: #f2f2f7; /* rows inside an overlay */
+  --border-strong: #d1d1d6; /* text fields */
+
+  --accent: #0891b2; /* accent text, lines and fills; lighter in dark mode */
+  --accent-solid: #0891b2; /* buttons with white text: the same in both themes */
+  --accent-solid-hover: #0e7490;
+  --accent-soft: #e5f5f8; /* the tint behind a selected item */
+  --danger: #ff3b30;
+
+  --shadow-menu: 0 4px 20px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-dialog: 0 20px 60px rgba(0, 0, 0, 0.15), 0 4px 16px rgba(0, 0, 0, 0.08);
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-full: 999px;
+
+  --duration-fast: 0.12s;
+  --duration: 0.15s;
 }
 
 html.dark {
-  background-color: #161618;
-  color: #e5e5e7;
+  --bg: #161618;
+  --bg-chrome: rgba(22, 22, 24, 0.85);
+  --bg-card: #1c1c1e;
+  --bg-overlay: #2c2c2e;
+  --bg-hover: #2c2c2e;
+  --bg-overlay-hover: #3a3a3c;
+  --bg-inset: #1c1c1e;
+  --bg-sunken: #1c1c1e;
+  --bg-sunken-hover: #2c2c2e;
+  --bg-fill: #3a3a3c;
+
+  --text: #e5e5e7;
+  --text-secondary: #aeaeb2;
+  --text-tertiary: #8e8e93;
+  --text-quiet: #98989d;
+
+  --border-chrome: #2c2c2e;
+  --border: #2c2c2e;
+  --border-overlay: #3a3a3c;
+  --border-subtle: #3a3a3c;
+  --border-strong: #3a3a3c;
+
+  --accent: #22d3ee;
+  --accent-soft: #0a1e2e;
+
+  --shadow-menu: 0 4px 20px rgba(0, 0, 0, 0.3);
+  --shadow-dialog: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+
+/* Someone who asked the system for less motion gets none from the chrome. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0s;
+    --duration: 0s;
+  }
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--text);
 }
 
 /* Scrollbar styling */

@@ -467,15 +467,10 @@
     align-items: center;
     gap: 8px;
     padding: 6px 12px;
-    background: rgba(250, 250, 250, 0.85);
+    background: var(--bg-chrome);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid #e5e5e5;
-  }
-
-  :global(html.dark) .toolbar {
-    background: rgba(22, 22, 24, 0.85);
-    border-bottom-color: #2c2c2e;
+    border-bottom: 1px solid var(--border-chrome);
   }
 
   .toolbar-left {
@@ -488,7 +483,7 @@
 
   .toolbar-logo {
     flex-shrink: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     display: block;
   }
 
@@ -496,13 +491,9 @@
     flex-shrink: 0;
     font-size: 17px;
     font-weight: 600;
-    color: #1c1c1e;
+    color: var(--text);
     letter-spacing: -0.01em;
     margin-left: -3px;
-  }
-
-  :global(html.dark) .toolbar-wordmark {
-    color: #e5e5e7;
   }
 
   .toolbar-right {
@@ -536,60 +527,50 @@
     font-weight: 500;
     border: none;
     cursor: pointer;
-    transition: background 0.15s, color 0.15s;
+    transition: background var(--duration), color var(--duration);
     white-space: nowrap;
   }
 
   .btn-primary {
     padding: 5px 14px;
-    background: #0891B2;
-    color: white;
+    background: var(--accent-solid);
+    color: var(--on-accent);
     border-radius: 0;
   }
 
   .btn-primary:hover {
-    background: #0E7490;
+    background: var(--accent-solid-hover);
   }
 
   .btn-ghost {
     padding: 5px 14px;
-    background: #f2f2f7;
+    background: var(--bg-sunken);
     color: #3a3a3c;
   }
 
   :global(html.dark) .btn-ghost {
-    background: #1c1c1e;
     color: #aeaeb2;
   }
 
   .btn-ghost:hover {
-    background: #e5e5ea;
-  }
-
-  :global(html.dark) .btn-ghost:hover {
-    background: #2c2c2e;
+    background: var(--bg-sunken-hover);
   }
 
   .btn-icon {
     padding: 5px 10px;
     background: transparent;
-    color: #1c1c1e;
-    border-radius: 6px;
+    color: var(--text);
+    border-radius: var(--radius-sm);
     font-size: 12px;
     font-weight: 500;
   }
 
-  :global(html.dark) .btn-icon {
-    color: #e5e5e7;
-  }
-
   .btn-icon:hover:not(:disabled):not(.active) {
-    background: #f2f2f7;
+    background: var(--bg-hover);
     color: #000000;
   }
 
   :global(html.dark) .btn-icon:hover:not(:disabled):not(.active) {
-    background: #2c2c2e;
     color: #ffffff;
   }
 
@@ -611,18 +592,13 @@
   }
 
   .btn-icon.active {
-    background: #E5F5F8;
-    color: #0891B2;
-  }
-
-  :global(html.dark) .btn-icon.active {
-    background: #0A1E2E;
-    color: #22D3EE;
+    background: var(--accent-soft);
+    color: var(--accent);
   }
 
   .current-heading {
     font-size: 11px;
-    color: #aeaeb2;
+    color: var(--text-quiet);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -664,26 +640,21 @@
     padding: 0 10px;
     border-radius: 5px;
     cursor: pointer;
-    transition: background 0.12s, color 0.12s;
+    transition: background var(--duration-fast), color var(--duration-fast);
   }
 
   .mode-seg:hover:not(:disabled):not(.active) {
-    color: #1c1c1e;
-  }
-
-  :global(html.dark) .mode-seg:hover:not(:disabled):not(.active) {
-    color: #e5e5e7;
+    color: var(--text);
   }
 
   .mode-seg.active {
     background: #ffffff;
-    color: #0891b2;
+    color: var(--accent);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
   }
 
   :global(html.dark) .mode-seg.active {
     background: #48484a;
-    color: #22d3ee;
   }
 
   .mode-seg:disabled {
@@ -696,19 +667,17 @@
     right: 0;
     top: calc(100% + 4px);
     width: 200px;
-    background: white;
+    background: var(--bg-overlay);
     border: 1px solid #e5e5e5;
-    border-radius: 8px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.06);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-menu);
     z-index: 50;
     padding: 4px;
     overflow: hidden;
   }
 
   :global(html.dark) .dropdown {
-    background: #2c2c2e;
     border-color: #3a3a3c;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
   }
 
   .dropdown-item {
@@ -718,7 +687,7 @@
     width: 100%;
     padding: 7px 10px;
     font-size: 12px;
-    color: #1c1c1e;
+    color: var(--text);
     background: none;
     border: none;
     border-radius: 5px;
@@ -726,21 +695,13 @@
     text-align: left;
   }
 
-  :global(html.dark) .dropdown-item {
-    color: #e5e5e7;
-  }
-
   .dropdown-item:hover {
-    background: #f2f2f7;
-  }
-
-  :global(html.dark) .dropdown-item:hover {
-    background: #3a3a3c;
+    background: var(--bg-overlay-hover);
   }
 
   .dropdown-hint {
     font-size: 11px;
-    color: #aeaeb2;
+    color: var(--text-faint);
   }
 
   .dropdown-item:disabled {
@@ -777,11 +738,7 @@
   }
 
   .save-btn.dirty {
-    color: #0891B2;
-  }
-
-  :global(html.dark) .save-btn.dirty {
-    color: #22D3EE;
+    color: var(--accent);
   }
 
   .dirty-dot {
@@ -791,11 +748,7 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #0891B2;
-  }
-
-  :global(html.dark) .dirty-dot {
-    background: #22D3EE;
+    background: var(--accent);
   }
 
   /* Narrow windows: shed the widest, least-used pieces first so the centred

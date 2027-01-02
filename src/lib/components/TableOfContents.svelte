@@ -85,8 +85,8 @@
     bottom: calc(var(--status-h, 0px) + 8px);
     width: calc(var(--toc-w, 240px) - 16px);
     background: #fafafa;
-    border: 1px solid #e5e5e5;
-    border-radius: 10px;
+    border: 1px solid var(--border-chrome);
+    border-radius: var(--radius-lg);
     box-shadow: 0 2px 10px rgba(0,0,0,0.06);
     overflow-y: auto;
     z-index: 14;
@@ -94,7 +94,6 @@
 
   :global(html.dark) .toc-sidebar {
     background: #1c1c1e;
-    border-color: #2c2c2e;
     box-shadow: 0 2px 12px rgba(0,0,0,0.3);
   }
 
@@ -102,7 +101,7 @@
     padding: 12px 16px 8px;
     font-size: 11px;
     font-weight: 600;
-    color: #aeaeb2;
+    color: var(--text-faint);
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
@@ -117,7 +116,7 @@
     text-align: left;
     padding: 4px 12px;
     font-size: 13px;
-    color: #636366;
+    color: var(--text-tertiary);
     background: none;
     border: none;
     border-left: 2px solid transparent;
@@ -126,25 +125,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    transition: color 0.15s, border-color 0.15s;
+    transition: color var(--duration), border-color var(--duration);
     line-height: 1.6;
   }
 
-  :global(html.dark) .toc-item {
-    color: #8e8e93;
-  }
-
   .toc-item:hover {
-    color: #1c1c1e;
-  }
-
-  :global(html.dark) .toc-item:hover {
-    color: #e5e5e7;
+    color: var(--text);
   }
 
   .toc-item.active {
-    color: #0891B2;
-    border-left-color: #0891B2;
+    color: var(--accent);
+    border-left-color: var(--accent);
     border-left-width: 3px;
     font-weight: 500;
     background: rgba(8, 145, 178, 0.06);
@@ -152,8 +143,6 @@
   }
 
   :global(html.dark) .toc-item.active {
-    color: #22D3EE;
-    border-left-color: #22D3EE;
     background: rgba(34, 211, 238, 0.08);
   }
 

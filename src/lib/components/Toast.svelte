@@ -40,20 +40,13 @@
     gap: 8px;
     max-width: 360px;
     padding: 10px 14px;
-    background: white;
-    border: 1px solid #e5e5ea;
-    border-radius: 10px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.06);
+    background: var(--bg-overlay);
+    border: 1px solid var(--border-overlay);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-menu);
     font-size: 12px;
-    color: #1c1c1e;
+    color: var(--text);
     animation: slideUp 0.3s ease-out;
-  }
-
-  :global(html.dark) .toast {
-    background: #2c2c2e;
-    border-color: #3a3a3c;
-    color: #e5e5e7;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
   }
 
   .toast svg {
@@ -73,7 +66,7 @@
   }
 
   .toast-info svg {
-    color: #0891B2;
+    color: var(--accent);
   }
 
   :global(html.dark) .toast-info svg {

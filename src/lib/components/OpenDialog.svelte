@@ -349,7 +349,7 @@
     align-items: flex-start;
     justify-content: center;
     padding-top: 10vh;
-    background: rgba(0, 0, 0, 0.25);
+    background: var(--backdrop);
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
   }
@@ -357,19 +357,13 @@
   .dialog {
     width: 480px;
     max-height: 70vh;
-    background: white;
-    border: 1px solid #e5e5ea;
-    border-radius: 12px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.15), 0 4px 16px rgba(0,0,0,0.08);
+    background: var(--bg-overlay);
+    border: 1px solid var(--border-overlay);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-dialog);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-  }
-
-  :global(html.dark) .dialog {
-    background: #2c2c2e;
-    border-color: #3a3a3c;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
   }
 
   .dialog-header {
@@ -377,22 +371,14 @@
     align-items: center;
     justify-content: space-between;
     padding: 14px 16px;
-    border-bottom: 1px solid #f2f2f7;
-  }
-
-  :global(html.dark) .dialog-header {
-    border-bottom-color: #3a3a3c;
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .dialog-title {
     font-size: 15px;
     font-weight: 600;
-    color: #1c1c1e;
+    color: var(--text);
     margin: 0;
-  }
-
-  :global(html.dark) .dialog-title {
-    color: #e5e5e7;
   }
 
   .dialog-close {
@@ -403,19 +389,18 @@
     height: 28px;
     border: none;
     background: none;
-    color: #aeaeb2;
-    border-radius: 6px;
+    color: var(--text-faint);
+    border-radius: var(--radius-sm);
     cursor: pointer;
-    transition: background 0.12s;
+    transition: background var(--duration-fast);
   }
 
   .dialog-close:hover {
-    background: #f2f2f7;
+    background: var(--bg-overlay-hover);
     color: #636366;
   }
 
   :global(html.dark) .dialog-close:hover {
-    background: #3a3a3c;
     color: #e5e5e7;
   }
 
@@ -431,32 +416,22 @@
     padding: 10px 12px;
     font-size: 13px;
     font-weight: 500;
-    color: #1c1c1e;
-    background: #f2f2f7;
-    border: 1px solid #e5e5ea;
-    border-radius: 8px;
+    color: var(--text);
+    background: var(--bg-sunken);
+    border: 1px solid var(--border-overlay);
+    border-radius: var(--radius-md);
     cursor: pointer;
-    transition: background 0.12s;
-  }
-
-  :global(html.dark) .browse-btn {
-    background: #1c1c1e;
-    border-color: #3a3a3c;
-    color: #e5e5e7;
+    transition: background var(--duration-fast);
   }
 
   .browse-btn:hover {
-    background: #e5e5ea;
-  }
-
-  :global(html.dark) .browse-btn:hover {
-    background: #2c2c2e;
+    background: var(--bg-sunken-hover);
   }
 
   .browse-hint {
     margin-left: auto;
     font-size: 11px;
-    color: #aeaeb2;
+    color: var(--text-faint);
     font-weight: 400;
   }
 
@@ -471,26 +446,24 @@
     padding: 8px 10px;
     font-size: 12px;
     font-family: "SF Mono", "JetBrains Mono", Menlo, monospace;
-    background: #f9f9fb;
-    border: 1px solid #e5e5ea;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-overlay);
     border-radius: 7px;
     outline: none;
-    color: #1c1c1e;
-    transition: border-color 0.15s;
+    color: var(--text);
+    transition: border-color var(--duration);
   }
 
   :global(html.dark) .url-input-sm {
-    background: #1c1c1e;
     border-color: #3a3a3c;
-    color: #e5e5e7;
   }
 
   .url-input-sm:focus {
-    border-color: #0891B2;
+    border-color: var(--accent-solid);
   }
 
   .url-input-sm::placeholder {
-    color: #aeaeb2;
+    color: var(--text-faint);
     font-family: -apple-system, sans-serif;
   }
 
@@ -498,17 +471,17 @@
     padding: 8px 14px;
     font-size: 12px;
     font-weight: 500;
-    background: #0891B2;
-    color: white;
+    background: var(--accent-solid);
+    color: var(--on-accent);
     border: none;
     border-radius: 7px;
     cursor: pointer;
-    transition: background 0.15s, opacity 0.15s;
+    transition: background var(--duration), opacity var(--duration);
     white-space: nowrap;
   }
 
   .url-fetch-btn:hover {
-    background: #0E7490;
+    background: var(--accent-solid-hover);
   }
 
   .url-fetch-btn:disabled {
@@ -519,17 +492,13 @@
   .url-error-sm {
     margin-top: 6px;
     font-size: 11px;
-    color: #ff3b30;
+    color: var(--danger);
   }
 
   .dialog-tabs {
     display: flex;
-    border-bottom: 1px solid #e5e5ea;
+    border-bottom: 1px solid var(--border-overlay);
     padding: 0 16px;
-  }
-
-  :global(html.dark) .dialog-tabs {
-    border-bottom-color: #3a3a3c;
   }
 
   .dialog-tab {
@@ -540,43 +509,29 @@
     margin-right: 20px;
     font-size: 12px;
     font-weight: 500;
-    color: #8e8e93;
+    color: var(--text-muted);
     background: none;
     border: none;
     border-bottom: 2px solid transparent;
     cursor: pointer;
-    transition: color 0.12s;
+    transition: color var(--duration-fast);
   }
 
   .dialog-tab:hover {
-    color: #636366;
-  }
-
-  :global(html.dark) .dialog-tab:hover {
-    color: #aeaeb2;
+    color: var(--text-secondary);
   }
 
   .dialog-tab.active {
-    color: #0891B2;
-    border-bottom-color: #0891B2;
-  }
-
-  :global(html.dark) .dialog-tab.active {
-    color: #22D3EE;
-    border-bottom-color: #22D3EE;
+    color: var(--accent);
+    border-bottom-color: var(--accent);
   }
 
   .tab-count {
     font-size: 10px;
     padding: 1px 6px;
-    border-radius: 8px;
-    background: #e5e5ea;
-    color: #636366;
-  }
-
-  :global(html.dark) .tab-count {
-    background: #3a3a3c;
-    color: #aeaeb2;
+    border-radius: var(--radius-md);
+    background: var(--bg-fill);
+    color: var(--text-secondary);
   }
 
   .dialog-content {
@@ -596,15 +551,11 @@
     border: none;
     cursor: pointer;
     text-align: left;
-    transition: background 0.12s;
+    transition: background var(--duration-fast);
   }
 
   .file-item:hover {
-    background: #f2f2f7;
-  }
-
-  :global(html.dark) .file-item:hover {
-    background: #1c1c1e;
+    background: var(--bg-sunken);
   }
 
   .file-icon {
@@ -613,15 +564,10 @@
     justify-content: center;
     width: 28px;
     height: 28px;
-    border-radius: 6px;
-    background: #E5F5F8;
-    color: #0891B2;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    color: var(--accent);
     flex-shrink: 0;
-  }
-
-  :global(html.dark) .file-icon {
-    background: #0A1E2E;
-    color: #22D3EE;
   }
 
   .plan-icon {
@@ -645,19 +591,15 @@
   .file-name {
     font-size: 13px;
     font-weight: 500;
-    color: #1c1c1e;
+    color: var(--text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  :global(html.dark) .file-name {
-    color: #e5e5e7;
-  }
-
   .file-path {
     font-size: 11px;
-    color: #aeaeb2;
+    color: var(--text-quiet);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -665,13 +607,9 @@
 
   .file-time {
     font-size: 11px;
-    color: #c7c7cc;
+    color: var(--text-quiet);
     white-space: nowrap;
     flex-shrink: 0;
-  }
-
-  :global(html.dark) .file-time {
-    color: #48484a;
   }
 
   .empty-list {
@@ -685,18 +623,18 @@
 
   .empty-list p {
     font-size: 13px;
-    color: #8e8e93;
+    color: var(--text-muted);
     margin: 0;
   }
 
   .empty-hint {
     font-size: 11px;
-    color: #aeaeb2;
+    color: var(--text-faint);
   }
 
   /* Folder sections */
   .folder-section {
-    border-bottom: 1px solid #f2f2f7;
+    border-bottom: 1px solid var(--border-subtle);
   }
   :global(html.dark) .folder-section { border-bottom-color: #3a3a3c; }
   .folder-section:last-of-type { border-bottom: none; }
@@ -709,14 +647,14 @@
     padding: 8px 16px;
     font-size: 11px;
     font-weight: 600;
-    color: #8e8e93;
+    color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 0.3px;
     background: none;
     border: none;
     cursor: pointer;
     text-align: left;
-    transition: background 0.12s;
+    transition: background var(--duration-fast);
   }
 
   .folder-header:hover {
@@ -728,7 +666,7 @@
   }
 
   .folder-chevron {
-    transition: transform 0.15s;
+    transition: transform var(--duration);
     flex-shrink: 0;
   }
 
@@ -739,22 +677,20 @@
   .folder-file-count {
     font-size: 10px;
     padding: 0 5px;
-    border-radius: 6px;
-    background: #e5e5ea;
-    color: #636366;
+    border-radius: var(--radius-sm);
+    background: var(--bg-fill);
+    color: var(--text-secondary);
     font-weight: 500;
     letter-spacing: 0;
     text-transform: none;
   }
-  :global(html.dark) .folder-file-count { background: #3a3a3c; color: #aeaeb2; }
 
   .folder-name {
-    color: #636366;
+    color: var(--text-secondary);
   }
-  :global(html.dark) .folder-name { color: #aeaeb2; }
 
   .folder-path {
-    color: #8e8e93;
+    color: var(--text-muted);
     margin-left: auto;
     font-weight: 400;
     text-transform: none;
@@ -772,7 +708,7 @@
   .folder-loading-inline {
     padding: 8px 28px;
     font-size: 11px;
-    color: #aeaeb2;
+    color: var(--text-faint);
   }
 
   .add-folder-btn {
@@ -782,27 +718,17 @@
     margin-top: 8px;
     padding: 6px 14px;
     font-size: 12px;
-    color: #0891B2;
+    color: var(--accent);
     background: none;
-    border: 1px dashed #d1d1d6;
-    border-radius: 6px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-sm);
     cursor: pointer;
-    transition: background 0.12s, border-color 0.12s;
+    transition: background var(--duration-fast), border-color var(--duration-fast);
   }
 
   .add-folder-btn:hover {
-    background: #f2f2f7;
-    border-color: #0891B2;
-  }
-
-  :global(html.dark) .add-folder-btn {
-    color: #22D3EE;
-    border-color: #3a3a3c;
-  }
-
-  :global(html.dark) .add-folder-btn:hover {
-    background: #2c2c2e;
-    border-color: #22D3EE;
+    background: var(--bg-hover);
+    border-color: var(--accent);
   }
 
   .add-folder-inline {
@@ -813,21 +739,16 @@
     width: 100%;
     padding: 10px 16px;
     font-size: 12px;
-    color: #aeaeb2;
+    color: var(--text-faint);
     background: none;
     border: none;
     cursor: pointer;
-    transition: color 0.12s, background 0.12s;
+    transition: color var(--duration-fast), background var(--duration-fast);
   }
 
   .add-folder-inline:hover {
-    color: #0891B2;
-    background: #f2f2f7;
-  }
-
-  :global(html.dark) .add-folder-inline:hover {
-    color: #22D3EE;
-    background: #1c1c1e;
+    color: var(--accent);
+    background: var(--bg-sunken);
   }
 
   @media print {

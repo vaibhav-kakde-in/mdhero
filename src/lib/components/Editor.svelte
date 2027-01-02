@@ -401,19 +401,15 @@
     bottom: 0;
     display: flex;
     justify-content: center;
-    background: #fafafa;
+    background: var(--bg);
     z-index: 1;
-  }
-
-  :global(html.dark) .editor-wrap {
-    background: #161618;
   }
 
   /* Split mode (#19): editor occupies the left half; the preview pane (in
      +page) fills the right half. A divider marks the seam. */
   .editor-wrap.split {
     right: calc((100% - var(--tabs-w, 0px)) / 2);
-    border-right: 1px solid #e5e5e5;
+    border-right: 1px solid var(--border-chrome);
   }
 
   :global(html.dark) .editor-wrap.split {
@@ -426,11 +422,7 @@
     left: calc(var(--tabs-w, 0px) + (100% - var(--tabs-w, 0px)) / 2);
     right: 0;
     border-right: none;
-    border-left: 1px solid #e5e5e5;
-  }
-
-  :global(html.dark) .editor-wrap.split.preview-left {
-    border-left-color: #2c2c2e;
+    border-left: 1px solid var(--border-chrome);
   }
 
   .editor-stack {
@@ -475,7 +467,7 @@
     background: transparent;
     outline: none;
     resize: none;
-    color: #1c1c1e;
+    color: var(--text);
     z-index: 1;
   }
 
@@ -484,7 +476,7 @@
   }
 
   .editor::placeholder {
-    color: #aeaeb2;
+    color: var(--text-faint);
   }
 
   /* With syntax highlighting the text is drawn by the syntax layer below, so
@@ -493,7 +485,7 @@
      color. */
   .editor.highlighted {
     color: transparent;
-    caret-color: #1c1c1e;
+    caret-color: var(--text);
   }
 
   /* Repeats `color: transparent`: the dark `.editor` rule above is more
@@ -501,7 +493,6 @@
      over the colored layer. */
   :global(html.dark) .editor.highlighted {
     color: transparent;
-    caret-color: #e5e5e7;
   }
 
   .editor.highlighted::selection {
@@ -523,11 +514,7 @@
 
   /* Same base color as the plain textarea. */
   .editor-backdrop.editor-syntax {
-    color: #1c1c1e;
-  }
-
-  :global(html.dark) .editor-backdrop.editor-syntax {
-    color: #e5e5e7;
+    color: var(--text);
   }
 
   /* An empty line's block would collapse to zero height and pull every line

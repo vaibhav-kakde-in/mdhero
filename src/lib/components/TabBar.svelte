@@ -782,7 +782,7 @@
     white-space: nowrap;
     max-width: 200px;
     min-width: 80px;
-    transition: background 0.12s, color 0.12s;
+    transition: background var(--duration-fast), color var(--duration-fast);
     position: relative;
     -webkit-user-select: none;
     user-select: none;
@@ -802,10 +802,10 @@
 
   .tab.active {
     background: #fafafa;
-    color: #1c1c1e;
+    color: var(--text);
     font-weight: 600;
     box-shadow: 0 -1px 3px rgba(0,0,0,0.06);
-    border-bottom: 2px solid #0891B2;
+    border-bottom: 2px solid var(--accent);
   }
 
   :global(html.dark) .tab.active {
@@ -813,7 +813,6 @@
     color: #e5e5e7;
     font-weight: 600;
     box-shadow: 0 -1px 3px rgba(0,0,0,0.2);
-    border-bottom: 2px solid #22D3EE;
   }
 
   /* Home tab */
@@ -841,13 +840,9 @@
   }
 
   .tab-dirty {
-    color: #0891B2;
+    color: var(--accent);
     font-weight: 700;
     margin-right: 4px;
-  }
-
-  :global(html.dark) .tab-dirty {
-    color: #22D3EE;
   }
 
   .tab-close {
@@ -859,7 +854,7 @@
     border-radius: 50%;
     color: #999;
     opacity: 0;
-    transition: opacity 0.12s, background 0.12s, color 0.12s;
+    transition: opacity var(--duration-fast), background var(--duration-fast), color var(--duration-fast);
     flex-shrink: 0;
   }
 
@@ -888,21 +883,20 @@
     margin-bottom: 2px;
     background: none;
     border: none;
-    border-radius: 6px;
-    color: #8e8e93;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
     cursor: pointer;
     flex-shrink: 0;
-    transition: background 0.12s, color 0.12s;
+    transition: background var(--duration-fast), color var(--duration-fast);
   }
 
   .new-tab-btn:hover {
     background: rgba(255, 255, 255, 0.5);
-    color: #0891B2;
+    color: var(--accent);
   }
 
   :global(html.dark) .new-tab-btn:hover {
     background: rgba(255, 255, 255, 0.08);
-    color: #22D3EE;
   }
 
   /* Moves the tabs between the top row and the side panel. At the far end of
@@ -917,21 +911,20 @@
     margin-bottom: 2px;
     background: none;
     border: none;
-    border-radius: 6px;
-    color: #8e8e93;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
     cursor: pointer;
     flex-shrink: 0;
-    transition: background 0.12s, color 0.12s;
+    transition: background var(--duration-fast), color var(--duration-fast);
   }
 
   .layout-btn:hover {
     background: rgba(255, 255, 255, 0.5);
-    color: #0891B2;
+    color: var(--accent);
   }
 
   :global(html.dark) .layout-btn:hover {
     background: rgba(255, 255, 255, 0.08);
-    color: #22D3EE;
   }
 
   /* Side tabs: a fixed panel under the toolbar, as wide as `--tabs-w`. */
@@ -967,7 +960,7 @@
     max-width: none;
     min-width: 0;
     padding: 6px 6px 6px 10px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
   }
 
   .tabbar.side .home-tab {
@@ -1083,15 +1076,8 @@
     bottom: 4px;
     width: 2px;
     border-radius: 1px;
-    background: #0891B2;
+    background: var(--accent);
     pointer-events: none;
-  }
-
-  :global(html.dark) .tab.drop-before::before,
-  :global(html.dark) .tab.drop-after::before,
-  :global(html.dark) .tab-group.drop-before::before,
-  :global(html.dark) .tab-group.drop-after::before {
-    background: #22D3EE;
   }
 
   .tab.drop-before::before,
@@ -1133,7 +1119,7 @@
     cursor: pointer;
     -webkit-user-select: none;
     user-select: none;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
   }
 
   .group-chip:focus-visible {
@@ -1145,7 +1131,7 @@
     display: inline-block;
     max-width: 140px;
     padding: 2px 8px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--group-color);
     color: #fff;
     font-size: 11.5px;
@@ -1208,8 +1194,8 @@
     font-size: 12px;
     font-weight: 600;
     color: #3c4043;
-    border-radius: 8px;
-    transition: background 0.12s;
+    border-radius: var(--radius-md);
+    transition: background var(--duration-fast);
   }
 
   .tabbar.side .group-chip:hover {
@@ -1228,9 +1214,9 @@
     display: flex;
     flex-shrink: 0;
     width: 12px;
-    color: #8e8e93;
+    color: var(--text-muted);
     transform: rotate(90deg);
-    transition: transform 0.12s;
+    transition: transform var(--duration-fast);
   }
 
   .tab-group.collapsed .group-chevron {
@@ -1256,14 +1242,14 @@
   /* No name: the header shows its tabs instead ("a.md + 2"), dimmed. */
   .group-name.unnamed {
     font-weight: 400;
-    color: #8e8e93;
+    color: var(--text-muted);
   }
 
   .tabbar.side .group-count {
     margin-left: auto;
     font-size: 11px;
     font-weight: 400;
-    color: #8e8e93;
+    color: var(--text-muted);
   }
 
   /* The group editor: name, colour, then the actions. */
@@ -1277,20 +1263,19 @@
     margin: 0 6px 8px;
     padding: 5px 8px;
     font-size: 12px;
-    color: #1c1c1e;
+    color: var(--text);
     background: #fff;
     border: 1px solid #d2d5da;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     outline: none;
   }
 
   .group-name-input:focus {
-    border-color: #0891B2;
+    border-color: var(--accent);
     box-shadow: 0 0 0 2px rgba(8, 145, 178, 0.2);
   }
 
   :global(html.dark) .group-name-input {
-    color: #e5e5e7;
     background: #1e1e20;
     border-color: #3a3a3c;
   }
@@ -1326,7 +1311,7 @@
   }
 
   .group-swatch:focus-visible {
-    outline: 2px solid #0891B2;
+    outline: 2px solid var(--accent-solid);
     outline-offset: 4px;
   }
 
@@ -1352,19 +1337,17 @@
     /* As wide as the longest entry, so translated labels stay on one line. */
     min-width: 160px;
     width: max-content;
-    background: white;
+    background: var(--bg-overlay);
     border: 1px solid #e5e5e5;
-    border-radius: 8px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.06);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-menu);
     z-index: 50;
     padding: 4px;
     overflow: hidden;
   }
 
   :global(html.dark) .dropdown {
-    background: #2c2c2e;
     border-color: #3a3a3c;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
   }
 
   .dropdown-item {
@@ -1373,7 +1356,7 @@
     width: 100%;
     padding: 7px 10px;
     font-size: 12px;
-    color: #1c1c1e;
+    color: var(--text);
     background: none;
     border: none;
     border-radius: 5px;
@@ -1381,16 +1364,8 @@
     text-align: left;
   }
 
-  :global(html.dark) .dropdown-item {
-    color: #e5e5e7;
-  }
-
   .dropdown-item:hover:not(:disabled) {
-    background: #f2f2f7;
-  }
-
-  :global(html.dark) .dropdown-item:hover:not(:disabled) {
-    background: #3a3a3c;
+    background: var(--bg-overlay-hover);
   }
 
   /* An entry with nothing to act on, e.g. Close Other Tabs with a single tab. */

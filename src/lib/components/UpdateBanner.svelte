@@ -73,7 +73,7 @@
     padding: 9px 12px;
     background: #ECFEFF;
     border: 1px solid #A5F3FC;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     color: #0E7490;
   }
   :global(html.dark) .banner {
@@ -132,20 +132,19 @@
     font-size: 11px;
     font-weight: 500;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
-    transition: background 0.12s, color 0.12s;
+    transition: background var(--duration-fast), color var(--duration-fast);
     white-space: nowrap;
     background: transparent;
     color: inherit;
   }
 
   .banner-btn.primary {
-    background: #0891B2;
-    color: white;
+    background: var(--accent-solid);
+    color: var(--on-accent);
   }
   .banner-btn.primary:hover { background: #0E7490; }
-  :global(html.dark) .banner-btn.primary { background: #0891B2; }
   :global(html.dark) .banner-btn.primary:hover { background: #22D3EE; color: #0C4A6E; }
 
   .banner-btn.link { text-decoration: underline; opacity: 0.85; }

@@ -182,21 +182,19 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    background: white;
-    border: 1px solid #e5e5ea;
-    border-radius: 8px;
+    background: var(--bg-overlay);
+    border: 1px solid var(--border-overlay);
+    border-radius: var(--radius-md);
     box-shadow: 0 4px 20px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.04);
     padding: 5px 8px;
   }
 
   :global(html.dark) .search-bar {
-    background: #2c2c2e;
-    border-color: #3a3a3c;
     box-shadow: 0 4px 20px rgba(0,0,0,0.3);
   }
 
   .search-icon {
-    color: #aeaeb2;
+    color: var(--text-faint);
     flex-shrink: 0;
   }
 
@@ -207,20 +205,16 @@
     background: transparent;
     border: none;
     outline: none;
-    color: #1c1c1e;
-  }
-
-  :global(html.dark) .search-input {
-    color: #e5e5e7;
+    color: var(--text);
   }
 
   .search-input::placeholder {
-    color: #aeaeb2;
+    color: var(--text-faint);
   }
 
   .search-count {
     font-size: 11px;
-    color: #aeaeb2;
+    color: var(--text-faint);
     min-width: 32px;
     text-align: center;
     flex-shrink: 0;
@@ -239,22 +233,14 @@
     height: 24px;
     border: none;
     background: none;
-    color: #636366;
+    color: var(--text-tertiary);
     border-radius: 5px;
     cursor: pointer;
-    transition: background 0.15s;
-  }
-
-  :global(html.dark) .search-nav-btn {
-    color: #8e8e93;
+    transition: background var(--duration);
   }
 
   .search-nav-btn:hover:not(:disabled) {
-    background: #f2f2f7;
-  }
-
-  :global(html.dark) .search-nav-btn:hover:not(:disabled) {
-    background: #3a3a3c;
+    background: var(--bg-overlay-hover);
   }
 
   .search-nav-btn:disabled {
@@ -270,19 +256,18 @@
     height: 24px;
     border: none;
     background: none;
-    color: #aeaeb2;
+    color: var(--text-faint);
     border-radius: 5px;
     cursor: pointer;
-    transition: background 0.15s, color 0.15s;
+    transition: background var(--duration), color var(--duration);
   }
 
   .search-close:hover {
-    background: #f2f2f7;
+    background: var(--bg-overlay-hover);
     color: #636366;
   }
 
   :global(html.dark) .search-close:hover {
-    background: #3a3a3c;
     color: #e5e5e7;
   }
 

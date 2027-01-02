@@ -156,17 +156,15 @@
     right: 12px;
     top: var(--toolbar-h, 44px);
     width: 240px;
-    background: white;
-    border: 1px solid #e5e5ea;
-    border-radius: 10px;
+    background: var(--bg-overlay);
+    border: 1px solid var(--border-overlay);
+    border-radius: var(--radius-lg);
     box-shadow: 0 4px 24px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04);
     z-index: 30;
     padding: 14px;
   }
 
   :global(html.dark) .rc-panel {
-    background: #2c2c2e;
-    border-color: #3a3a3c;
     box-shadow: 0 4px 24px rgba(0,0,0,0.3);
   }
 
@@ -176,21 +174,20 @@
     right: 60px;
     width: 10px;
     height: 10px;
-    background: white;
+    background: var(--bg-overlay);
     border-left: 1px solid #e5e5ea;
     border-top: 1px solid #e5e5ea;
     transform: rotate(45deg);
   }
 
   :global(html.dark) .rc-arrow {
-    background: #2c2c2e;
     border-color: #3a3a3c;
   }
 
   .rc-title {
     font-size: 11px;
     font-weight: 600;
-    color: #aeaeb2;
+    color: var(--text-faint);
     text-transform: uppercase;
     letter-spacing: 0.5px;
     margin: 0 0 12px;
@@ -212,11 +209,7 @@
 
   .rc-label {
     font-size: 12px;
-    color: #636366;
-  }
-
-  :global(html.dark) .rc-label {
-    color: #8e8e93;
+    color: var(--text-tertiary);
   }
 
   .rc-label-row {
@@ -229,20 +222,16 @@
   .rc-value {
     font-size: 11px;
     font-family: "SF Mono", monospace;
-    color: #aeaeb2;
+    color: var(--text-faint);
   }
 
   .rc-segmented {
     display: flex;
     gap: 1px;
-    background: #e5e5ea;
+    background: var(--bg-fill);
     border-radius: 7px;
     overflow: hidden;
     margin-top: 6px;
-  }
-
-  :global(html.dark) .rc-segmented {
-    background: #3a3a3c;
   }
 
   .rc-seg-btn {
@@ -250,34 +239,20 @@
     padding: 5px 0;
     font-size: 11px;
     font-weight: 500;
-    background: #f2f2f7;
-    color: #636366;
+    background: var(--bg-sunken);
+    color: var(--text-tertiary);
     border: none;
     cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-  }
-
-  :global(html.dark) .rc-seg-btn {
-    background: #1c1c1e;
-    color: #8e8e93;
+    transition: background var(--duration), color var(--duration);
   }
 
   .rc-seg-btn:hover {
-    background: #e5e5ea;
-  }
-
-  :global(html.dark) .rc-seg-btn:hover {
-    background: #2c2c2e;
+    background: var(--bg-sunken-hover);
   }
 
   .rc-seg-btn.active {
-    background: #0891B2;
-    color: white;
-  }
-
-  :global(html.dark) .rc-seg-btn.active {
-    background: #0891B2;
-    color: white;
+    background: var(--accent-solid);
+    color: var(--on-accent);
   }
 
   .rc-range {
@@ -285,13 +260,9 @@
     height: 4px;
     -webkit-appearance: none;
     appearance: none;
-    background: #e5e5ea;
+    background: var(--bg-fill);
     border-radius: 2px;
     outline: none;
-  }
-
-  :global(html.dark) .rc-range {
-    background: #3a3a3c;
   }
 
   .rc-range::-webkit-slider-thumb {
@@ -299,7 +270,7 @@
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #0891B2;
+    background: var(--accent-solid);
     cursor: pointer;
     border: 2px solid white;
     box-shadow: 0 1px 3px rgba(0,0,0,0.2);
