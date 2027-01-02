@@ -16,7 +16,7 @@
   import { createDelayedCall } from "$lib/utils/delayed-call";
   import { tabsToClose, type CloseScope } from "$lib/utils/close-tabs";
   import { stripVerbatimPrefix, tabFolderLabel, tabsNeedingFolder } from "$lib/utils/path";
-  import { GROUP_COLORS, groupLabel, isGroupEdge, tabRuns, type GroupColor } from "$lib/utils/tab-groups";
+  import { GROUP_COLORS, groupLabel, isGroupEdge, moveGroup, moveTab, tabRuns, type GroupColor, type TabGroup } from "$lib/utils/tab-groups";
   import PanelResizer from "./PanelResizer.svelte";
   import { translate, t, type MessageKey } from "$lib/i18n";
 
@@ -31,8 +31,10 @@
   } = $props();
 
   const { tabs, activeTabId, groups } = tabStore;
-  let dragIndex = $state(-1);
-  let tabDrop = $state<TabDrop | null>(null);
+  // While a tab or group is dragged: the order the bar shows, and the tab or
+  // group whose slot is held open for it (see "Live drag" below).
+  let preview = $state<Tab[] | null>(null);
+  let draggingId = $state<string | null>(null);
   let contextMenuTab = $state<Tab | null>(null);
   let contextMenuPos = $state({ x: 0, y: 0 });
   let contextMenuEl = $state<HTMLElement | null>(null);
@@ -45,7 +47,7 @@
   // Side tabs whose folder goes under their name, to tell same-named files apart.
   let withFolder = $derived(tabsNeedingFolder($tabs));
   // What the bar draws: tab groups, and the loose tabs between them.
-  let runs = $derived(tabRuns($tabs, $groups));
+  let runs = $derived(tabRuns(preview ?? $tabs, $groups));
   // The group whose editor (name, colour, actions) is open, from a right-click
   // on its chip or right after it was created.
   let groupMenuId = $state<string | null>(null);
@@ -92,7 +94,7 @@
     onCloseTab(id);
   }
 
-  function handleMouseDown(e: MouseEvent, idx: number) {
+  function handleMouseDown(e: MouseEvent) {
     // Suppress the middle-button default (autoscroll) so the tab close on
     // auxclick fires cleanly on the first click (#46) — but don't close here;
     // closing on mousedown mis-fires as the row re-renders. Don't start a drag.
@@ -100,161 +102,415 @@
       e.preventDefault();
       return;
     }
-    // Only the left button starts a drag.
-    if (e.button !== 0) return;
-    if ((e.target as HTMLElement).closest(".tab-close") || (e.target as HTMLElement).closest(".dropdown")) return;
-    e.preventDefault();
-    dragIndex = idx;
-
-    function handleMouseMove(ev: MouseEvent) {
-      tabDrop = tabDropAt(ev, idx);
-    }
-
-    function handleMouseUp() {
-      if (dragIndex >= 0 && tabDrop) {
-        tabStore.reorderTabs(dragIndex, tabDrop.to, tabDrop.pastEdge);
-      }
-      dragIndex = -1;
-      tabDrop = null;
-      (window as any).__mdhero_tab_dragging = false;
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
-    }
-
-    (window as any).__mdhero_tab_dragging = true;
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
+    // The left button may start a drag (handlePointerDown). No text selection
+    // or focus change from it.
+    if (e.button === 0 && !(e.target as HTMLElement).closest(".tab-close")) e.preventDefault();
   }
 
-  // The line drawn where a drag will land: before or after a tab, or before or
-  // after a whole group. `index` is the tab the drop is aimed at.
-  type DropMark = { tab: number; index: number; after: boolean } | { group: string; index: number; after: boolean };
-  // Where a dragged tab would land: `to` is the place of the tab it is dropped
-  // on (as `moveTab` takes it), `pastEdge` whether it goes past the edge of that
-  // tab's group rather than joining it, `mark` where the drop line is drawn.
-  type TabDrop = { to: number; pastEdge: boolean; mark: DropMark | null };
+  // ── Live drag ─────────────────────────────────────────────────────────────
+  // A tab (or a whole group, by its chip) follows the pointer once it has moved
+  // 4px. It is lifted into a floating copy, and the row shows the order it
+  // would have if dropped now: the other tabs slide aside to open its slot.
+  // On drop the copy glides into that slot. Where it lands still comes from
+  // `moveTab` / `moveGroup` and the group-edge rules; only the gesture and what
+  // it shows are new.
+
+  // Where a dragged tab would land, as `moveTab` takes it: `to` is the tab it
+  // goes next to (after it moving right or down, before it moving left or up),
+  // `pastEdge` whether it goes past the edge of that tab's group.
+  type TabTarget = { to: number; pastEdge: boolean };
+
+  // One item of the row as it was when the drag started, along the bar.
+  type Item =
+    | { kind: "tab"; index: number; groupId: string | null; start: number; end: number }
+    | { kind: "chip"; groupId: string; collapsed: boolean; start: number; end: number }
+    | { kind: "group"; groupId: string; start: number; end: number };
+
+  type Drag = {
+    what: "tab" | "group";
+    id: string; // the tab's id, or the group's
+    from: number; // the tab's place, or the group's first tab's
+    start: Tab[]; // the tabs when the drag began
+    groups: TabGroup[]; // and the groups
+    items: Item[]; // the other items, in order along the bar
+    groupEnd: Map<string, number>; // where each open group ends along the bar
+    origin: DOMRect; // the dragged element when the drag began
+    press: number; // the pointer along the bar at the press
+    pointer: number; // and now
+    scroll: number; // the bar's scroll when the drag began
+    filesEnd: number; // where the row of tabs ends along the bar
+    min: number; // how far the copy may go back, and forward
+    max: number;
+    ghost: HTMLElement;
+    target: TabTarget | number | null; // a tab's target, or the tab a group goes to
+  };
+
+  const DRAG_THRESHOLD = 4;
+  const SLIDE_MS = 150;
+  const EASE = "cubic-bezier(0.2, 0, 0, 1)";
+  let drag: Drag | null = null;
+  let stopGesture: (() => void) | null = null;
+  // Set for the click that ends a drag, so that it neither switches tabs nor
+  // folds a group.
+  let swallowClick = false;
+
+  const motionMs = () => (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : SLIDE_MS);
+  const along = (r: DOMRect) => (side ? { start: r.top, end: r.bottom } : { start: r.left, end: r.right });
+  const axis = (ev: PointerEvent) => (side ? ev.clientY : ev.clientX);
+
+  function handlePointerDown(e: PointerEvent, what: "tab" | "group", id: string) {
+    if (e.button !== 0 || !e.isPrimary) return;
+    if ((e.target as HTMLElement).closest(".tab-close")) return;
+    const pressX = e.clientX;
+    const pressY = e.clientY;
+    const pointerId = e.pointerId;
+
+    function onMove(ev: PointerEvent) {
+      if (ev.pointerId !== pointerId) return;
+      if (!drag) {
+        if (Math.hypot(ev.clientX - pressX, ev.clientY - pressY) < DRAG_THRESHOLD) return;
+        if (!beginDrag(what, id, side ? pressY : pressX)) return finish();
+        barEl?.setPointerCapture?.(pointerId);
+      }
+      moveDrag(ev);
+    }
+    function onUp(ev: PointerEvent) {
+      if (ev.pointerId === pointerId) finish();
+    }
+    // The system took the pointer, or the window lost focus: no drop.
+    function onCancel(ev?: PointerEvent) {
+      if (ev && ev.pointerId !== pointerId) return;
+      if (drag) drag.target = null;
+      finish();
+    }
+    // The bar scrolled under the copy (a wheel or trackpad): aim again.
+    function onScroll() {
+      if (drag) aim(drag);
+    }
+    // Escape puts it back where it was.
+    function onKey(ev: KeyboardEvent) {
+      if (ev.key !== "Escape" || !drag) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      drag.target = null;
+      finish();
+    }
+    function finish() {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("blur", onBlur);
+      bar?.removeEventListener("scroll", onScroll);
+      stopGesture = null;
+      if (barEl?.hasPointerCapture?.(pointerId)) barEl.releasePointerCapture(pointerId);
+      if (drag) {
+        swallowClick = true;
+        setTimeout(() => (swallowClick = false));
+        void endDrag();
+      }
+      (window as any).__mdhero_tab_dragging = false;
+    }
+
+    const onBlur = () => onCancel();
+    const bar = barEl;
+    stopGesture = onCancel;
+    (window as any).__mdhero_tab_dragging = true;
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("blur", onBlur);
+    bar?.addEventListener("scroll", onScroll, { passive: true });
+  }
+
+  function draggedElement(what: "tab" | "group", id: string): HTMLElement | null {
+    return barEl?.querySelector<HTMLElement>(what === "tab" ? `.tab[data-tab-id="${CSS.escape(id)}"]` : `.tab-group[data-group-id="${CSS.escape(id)}"]`) ?? null;
+  }
+
+  /** Ends every slide still running in the row, so that it can be measured at rest. */
+  function settle() {
+    barEl?.querySelectorAll<HTMLElement>(".tabbar-files .tab, .tabbar-files .tab-group").forEach((n) => {
+      n.getAnimations?.().forEach((an) => an.cancel());
+    });
+  }
+
+  /** Lifts the tab or group: measures the row, makes the floating copy. */
+  function beginDrag(what: "tab" | "group", id: string, press: number): boolean {
+    const el = draggedElement(what, id);
+    const files = barEl?.querySelector<HTMLElement>(".tabbar-files");
+    if (!el || !files || !barEl) return false;
+    settle();
+    const start = get(tabs);
+    const from = what === "tab" ? start.findIndex((t) => t.id === id) : start.findIndex((t) => t.groupId === id);
+    if (from < 0) return false;
+
+    const items: Item[] = [];
+    const groupEnd = new Map<string, number>();
+    for (const node of files.querySelectorAll<HTMLElement>(".tab[data-tab-id], .group-chip[data-group-chip], .tab-group[data-group-id]")) {
+      const { start: s, end: e } = along(node.getBoundingClientRect());
+      if (node.classList.contains("tab-group")) {
+        const gid = node.dataset.groupId!;
+        groupEnd.set(gid, e);
+        if (what === "group" && gid !== id) items.push({ kind: "group", groupId: gid, start: s, end: e });
+        continue;
+      }
+      if (what === "group") {
+        // A group drags as a block: it aims at loose tabs and at whole groups.
+        if (node.dataset.tabId && !start.find((t) => t.id === node.dataset.tabId)?.groupId) {
+          items.push({ kind: "tab", index: start.findIndex((t) => t.id === node.dataset.tabId), groupId: null, start: s, end: e });
+        }
+        continue;
+      }
+      if (node.dataset.groupChip) {
+        const g = get(groups).find((x) => x.id === node.dataset.groupChip);
+        items.push({ kind: "chip", groupId: node.dataset.groupChip, collapsed: !!g?.collapsed, start: s, end: e });
+      } else if (node.dataset.tabId !== id) {
+        const index = start.findIndex((t) => t.id === node.dataset.tabId);
+        items.push({ kind: "tab", index, groupId: start[index]?.groupId ?? null, start: s, end: e });
+      }
+    }
+    items.sort((a, b) => a.start - b.start);
+
+    const origin = el.getBoundingClientRect();
+    const span = along(barEl.getBoundingClientRect());
+    const o = along(origin);
+    const ghost = el.cloneNode(true) as HTMLElement;
+    ghost.classList.add("tab-drag-ghost");
+    ghost.classList.remove("placeholder");
+    for (const n of [ghost, ...ghost.querySelectorAll("[data-index], [data-tab-id], [data-group-chip], [data-group-id]")]) {
+      for (const a of ["data-index", "data-tab-id", "data-group-chip", "data-group-id"]) n.removeAttribute(a);
+    }
+    ghost.setAttribute("aria-hidden", "true");
+    Object.assign(ghost.style, {
+      left: `${origin.left}px`,
+      top: `${origin.top}px`,
+      width: `${origin.width}px`,
+      height: `${origin.height}px`,
+    });
+    barEl.appendChild(ghost);
+
+    drag = {
+      what, id, from, start, groups: get(groups), items, groupEnd, origin, press, ghost,
+      pointer: press,
+      scroll: side ? barEl.scrollTop : barEl.scrollLeft,
+      filesEnd: along(files.getBoundingClientRect()).end,
+      min: Math.min(0, span.start - o.start),
+      max: Math.max(0, span.end - o.end),
+      target: null,
+    };
+    draggingId = id;
+    return true;
+  }
+
+  function moveDrag(ev: PointerEvent) {
+    const d = drag;
+    if (!d) return;
+    d.pointer = axis(ev);
+    aim(d);
+  }
+
+  /** Moves the copy to the pointer and shows the slot it is over. */
+  function aim(d: Drag) {
+    const shift = Math.min(d.max, Math.max(d.min, d.pointer - d.press));
+    d.ghost.style.transform = side ? `translateY(${shift}px)` : `translateX(${shift}px)`;
+    // The copy's place in the row as measured: a scroll of the bar since the
+    // drag began moved the row, not the copy.
+    const scrolled = barEl ? (side ? barEl.scrollTop : barEl.scrollLeft) - d.scroll : 0;
+    const reach = shift + scrolled;
+    const o = along(d.origin);
+    const moving = reach >= 0 ? 1 : -1;
+    const lead = (moving > 0 ? o.end : o.start) + reach;
+
+    if (d.what === "tab") {
+      const t = tabTarget(d, lead, moving);
+      const same = d.target !== null && typeof d.target === "object" && d.target.to === t.to && d.target.pastEdge === t.pastEdge;
+      if (same || (d.target === null && t.to === d.from && !t.pastEdge)) return;
+      d.target = t;
+    } else {
+      const to = groupTarget(d, lead, moving);
+      if (to === d.target) return;
+      d.target = to;
+    }
+    showOrder(planned(d));
+  }
+
+  /** The order of the tabs if the drag were dropped now. */
+  function planned(d: Drag): Tab[] {
+    if (d.what === "tab" && d.target !== null && typeof d.target === "object") {
+      return moveTab(d.start, d.from, d.target.to, d.target.pastEdge);
+    }
+    if (d.what === "group" && typeof d.target === "number") return moveGroup(d.start, d.id, d.target);
+    return d.start;
+  }
+
+  /** The same tabs in the same order and groups: what a drag measured still holds. */
+  function sameShape(a: Tab[], b: Tab[]): boolean {
+    return a.length === b.length && a.every((t, i) => t.id === b[i].id && t.groupId === b[i].groupId);
+  }
 
   /**
-   * Where a tab dragged from `from` would land, from the pointer. Tabs are
-   * found by their `data-index` (their place in the tab list), since group
-   * chips sit between them and folded groups hide some of them. A group's
-   * tab joins the group, except on the half that faces the way the dragged
-   * tab is heading when it is the group's last tab; a group's chip, and the
-   * space past the last tab, are outside every group.
+   * The slot for a dragged tab whose leading edge is at `lead`. It moves past a
+   * tab when that edge crosses the tab's middle, so the row always shows the
+   * slot nearest the copy, which is where it lands. Moving right (down), a tab
+   * joins a group past the middle of its first tab, and leaves it past the
+   * group's end; the group's own last tab leaves it once its edge is half its
+   * length (32px at most) past that end. Moving left (up), a tab joins a group
+   * past the middle of its last tab, and goes before the group past its chip.
+   * A folded group is passed whole.
    */
-  function tabDropAt(ev: MouseEvent, from: number): TabDrop | null {
-    const pos = side ? ev.clientY : ev.clientX;
-    const items = document.querySelectorAll<HTMLElement>(
-      ".tabbar-files .tab[data-index], .tabbar-files .group-chip[data-group-chip]"
-    );
-    let end = -Infinity;
-    for (const item of items) {
-      const rect = item.getBoundingClientRect();
-      const start = side ? rect.top : rect.left;
-      const stop = side ? rect.bottom : rect.right;
-      end = Math.max(end, stop);
-      if (pos < start || pos >= stop) continue;
-
-      const chipGroup = item.dataset.groupChip;
-      if (chipGroup) {
-        // Just before the group, which is also where a tab leaves it to the left.
-        const first = $tabs.findIndex((t) => t.groupId === chipGroup);
-        return { to: from < first ? first - 1 : first, pastEdge: true, mark: { group: chipGroup, index: first, after: false } };
+  function tabTarget(d: Drag, lead: number, moving: 1 | -1): TabTarget {
+    const o = along(d.origin);
+    let best: TabTarget = { to: d.from, pastEdge: false };
+    const first = (g: string) => d.start.findIndex((t) => t.groupId === g);
+    const last = (g: string) => d.start.findLastIndex((t) => t.groupId === g);
+    if (moving > 0) {
+      const own = d.start[d.from].groupId;
+      const ownEnd = own ? d.groupEnd.get(own) : undefined;
+      if (own && ownEnd !== undefined && last(own) === d.from && lead >= ownEnd + Math.min((o.end - o.start) / 2, 32)) {
+        best = { to: d.from, pastEdge: true };
       }
-      const index = Number(item.dataset.index);
-      if (index === from) return { to: index, pastEdge: false, mark: null };
-      const movingRight = index > from;
-      const facing = movingRight ? pos >= (start + stop) / 2 : pos < (start + stop) / 2;
-      const pastEdge = facing && isGroupEdge($tabs, from, index);
-      const groupId = $tabs[index].groupId;
-      // `moveTab` puts the tab after its target when it moves right and before
-      // it when it moves left, whichever half of the target the pointer is on,
-      // so the line is drawn on that side.
-      const mark: DropMark =
-        pastEdge && groupId ? { group: groupId, index, after: movingRight } : { tab: index, index, after: movingRight };
-      return { to: index, pastEdge, mark };
+      for (const it of d.items) {
+        if (it.start < o.start) continue;
+        const mid = (it.start + it.end) / 2;
+        if (it.kind === "tab") {
+          if (lead < mid) break;
+          best = { to: it.index, pastEdge: false };
+          const end = it.groupId ? d.groupEnd.get(it.groupId) : undefined;
+          if (end !== undefined && isGroupEdge(d.start, d.from, it.index) && lead >= end) best = { to: it.index, pastEdge: true };
+        } else if (it.kind === "chip" && it.collapsed) {
+          if (lead < mid) break;
+          best = { to: last(it.groupId), pastEdge: true };
+        }
+      }
+    } else {
+      for (let i = d.items.length - 1; i >= 0; i--) {
+        const it = d.items[i];
+        if (it.end > o.end) continue;
+        const mid = (it.start + it.end) / 2;
+        if (lead > mid) break;
+        if (it.kind === "tab") best = { to: it.index, pastEdge: false };
+        else if (it.kind === "chip") best = { to: first(it.groupId), pastEdge: true };
+      }
     }
-    if (items.length > 0 && pos >= end) {
-      const lastRun = runs[runs.length - 1];
-      const index = lastRun.tabs[lastRun.tabs.length - 1].index;
-      const mark = lastRun.group ? { group: lastRun.group.id, index, after: true } : { tab: index, index, after: true };
-      return { to: $tabs.length - 1, pastEdge: true, mark };
-    }
-    // Between two items: keep aiming where the pointer last was.
-    return tabDrop;
+    return best;
   }
 
-  // A group dragged by its chip (its header on the side) moves as a block.
-  // It aims at a loose tab, and lands next to it as a dragged tab would, or
-  // at another group, and lands past all of it. `index` is the tab passed to
-  // `reorderGroup`; `after` puts the drop mark on the side it will land.
-  let draggedGroupId = $state<string | null>(null);
-  let groupDrop = $state<DropMark | null>(null);
-  // Set for the click that ends a drag, so that it does not fold the group.
-  let swallowChipClick = false;
-
-  function groupDropAt(ev: MouseEvent, groupId: string): DropMark | null {
-    const items = document.querySelectorAll<HTMLElement>(
-      ".tabbar-files .tab[data-index], .tabbar-files .group-chip[data-group-chip]"
-    );
-    for (const item of items) {
-      const rect = item.getBoundingClientRect();
-      const inside = side
-        ? ev.clientY >= rect.top && ev.clientY < rect.bottom
-        : ev.clientX >= rect.left && ev.clientX < rect.right;
-      if (!inside) continue;
-      const tabIndex = Number(item.dataset.index);
-      const targetGroup = item.dataset.groupChip ?? $tabs[tabIndex]?.groupId ?? null;
-      if (targetGroup === groupId) return null;
-      const index = targetGroup ? $tabs.findIndex((t) => t.groupId === targetGroup) : tabIndex;
-      const after = index > $tabs.findIndex((t) => t.groupId === groupId);
-      return targetGroup ? { group: targetGroup, index, after } : { tab: tabIndex, index, after };
+  /** The tab a dragged group goes next to (`moveGroup`), or null to stay. */
+  function groupTarget(d: Drag, lead: number, moving: 1 | -1): number | null {
+    const o = along(d.origin);
+    let best: number | null = null;
+    const ordered = moving > 0 ? d.items : [...d.items].reverse();
+    for (const it of ordered) {
+      if (moving > 0 ? it.start < o.start : it.end > o.end) continue;
+      const mid = (it.start + it.end) / 2;
+      if (moving > 0 ? lead < mid : lead > mid) break;
+      best = it.kind === "tab" ? it.index : d.start.findIndex((t) => t.groupId === it.groupId);
     }
-    // Between two items: keep aiming where the pointer last was.
-    return groupDrop;
+    return best;
   }
 
-  function handleGroupMouseDown(e: MouseEvent, groupId: string) {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    const start = { x: e.clientX, y: e.clientY };
+  // ── The row while dragging, and its slide ─────────────────────────────────
 
-    function handleMouseMove(ev: MouseEvent) {
-      // A few pixels of slack, so that a slightly shaky click still folds.
-      if (!draggedGroupId && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return;
-      draggedGroupId = groupId;
-      groupDrop = groupDropAt(ev, groupId);
+  type Place = { x: number; y: number };
+
+  /** Where each tab and group is now: groups on the page, their tabs within them. */
+  function places(): Map<string, Place> {
+    const out = new Map<string, Place>();
+    const files = barEl?.querySelector<HTMLElement>(".tabbar-files");
+    if (!files) return out;
+    for (const node of files.querySelectorAll<HTMLElement>(".tab[data-tab-id], .tab-group[data-group-id]")) {
+      const r = node.getBoundingClientRect();
+      const box = node.classList.contains("tab") ? node.parentElement?.closest<HTMLElement>(".tab-group[data-group-id]") : null;
+      const p = box?.getBoundingClientRect();
+      const key = node.dataset.tabId ? `t:${node.dataset.tabId}` : `g:${node.dataset.groupId}`;
+      out.set(key, { x: r.left - (p?.left ?? 0), y: r.top - (p?.top ?? 0) });
     }
+    return out;
+  }
 
-    function handleMouseUp() {
-      if (draggedGroupId && groupDrop) tabStore.reorderGroup(groupId, groupDrop.index);
-      swallowChipClick = !!draggedGroupId;
-      setTimeout(() => (swallowChipClick = false));
-      draggedGroupId = null;
-      groupDrop = null;
-      (window as any).__mdhero_tab_dragging = false;
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
+  /** Shows `next` as the row's order, sliding every tab and group from where it was. */
+  async function showOrder(next: Tab[]) {
+    const before = places();
+    preview = next;
+    await tick();
+    const ms = motionMs();
+    if (!ms || !barEl) return;
+    settle();
+    const after = places();
+    for (const [key, a] of after) {
+      const b = before.get(key);
+      if (!b) continue;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+      const sel = key.startsWith("t:") ? `.tab[data-tab-id="${CSS.escape(key.slice(2))}"]` : `.tab-group[data-group-id="${CSS.escape(key.slice(2))}"]`;
+      const node = barEl.querySelector<HTMLElement>(`.tabbar-files ${sel}`);
+      if (!node || !node.animate) continue;
+      node.getAnimations().forEach((an) => an.cancel());
+      node.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }], { duration: ms, easing: EASE });
     }
+  }
 
-    (window as any).__mdhero_tab_dragging = true;
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
+  /** Drops: moves the tab or group for real, and glides its copy into the slot. */
+  async function endDrag() {
+    const d = drag;
+    drag = null;
+    if (!d) return;
+    // A tab opened or closed during the drag: the plan no longer fits the row.
+    const unchanged = get(tabs) === d.start;
+    if (unchanged && d.target !== null) {
+      if (d.what === "tab" && typeof d.target === "object") tabStore.reorderTabs(d.from, d.target.to, d.target.pastEdge);
+      else if (d.what === "group" && typeof d.target === "number") tabStore.reorderGroup(d.id, d.target);
+    } else if (unchanged) {
+      await showOrder(d.start); // cancelled: the others slide back
+    }
+    preview = null;
+    await tick();
+    const el = draggedElement(d.what, d.id);
+    const ms = motionMs();
+    if (el && ms && d.ghost.animate) {
+      const r = el.getBoundingClientRect();
+      const from = d.ghost.style.transform || "translate(0, 0)";
+      const to = `translate(${r.left - d.origin.left}px, ${r.top - d.origin.top}px)`;
+      await d.ghost.animate([{ transform: from }, { transform: to }], { duration: ms, easing: EASE, fill: "forwards" }).finished.catch(() => {});
+    }
+    d.ghost.remove();
+    if (draggingId === d.id && !drag) draggingId = null;
+  }
+
+  // The tabs changed under a drag. If only what they show changed (a document
+  // finished rendering, a file was saved), the drag goes on with the new tabs.
+  // If one opened, closed, moved or changed group, or a group folded, the drag's
+  // measurements no longer fit, so it ends where it started.
+  $effect(() => {
+    void side;
+    stopGesture?.();
+  });
+
+  $effect(() => () => stopGesture?.());
+
+  $effect(() => {
+    const now = $tabs;
+    const nowGroups = $groups;
+    const d = drag;
+    if (!d || (now === d.start && nowGroups === d.groups)) return;
+    if (nowGroups !== d.groups || !sameShape(now, d.start)) {
+      stopGesture?.();
+      return;
+    }
+    d.start = now;
+    preview = planned(d);
+  });
+
+  function handleTabClick(id: string) {
+    if (swallowClick) return;
+    tabStore.switchTab(id);
   }
 
   function handleGroupChipClick(groupId: string) {
-    if (swallowChipClick) return;
+    if (swallowClick) return;
     tabStore.toggleGroup(groupId);
-  }
-
-  /** Which side of this tab or group the dragged tab or group would land on, if it is the target. */
-  function dropSide(target: { tab: number } | { group: string }): "before" | "after" | null {
-    const drop = groupDrop ?? tabDrop?.mark;
-    if (!drop) return null;
-    const hit = "tab" in target
-      ? "tab" in drop && drop.tab === target.tab
-      : "group" in drop && drop.group === target.group;
-    return hit ? (drop.after ? "after" : "before") : null;
   }
 
   function handleNewTab() {
@@ -495,14 +751,15 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     data-index={idx}
-    onmousedown={(e) => handleMouseDown(e, idx)}
+    data-tab-id={tab.id}
+    onmousedown={handleMouseDown}
+    onpointerdown={(e) => handlePointerDown(e, "tab", tab.id)}
     onauxclick={(e) => handleAuxClick(e, tab.id)}
-    onclick={() => tabStore.switchTab(tab.id)}
+    onclick={() => handleTabClick(tab.id)}
     oncontextmenu={(e) => handleContextMenu(e, tab)}
     class="tab"
     class:active={$activeTabId === tab.id}
-    class:drop-before={dropSide({ tab: idx }) === "before"}
-    class:drop-after={dropSide({ tab: idx }) === "after"}
+    class:placeholder={draggingId === tab.id}
     title={side && isFileTab(tab) ? stripVerbatimPrefix(tab.filePath) : undefined}
   >
     {#if side && withFolder.has(tab.id)}
@@ -551,9 +808,8 @@
           <div
             class="tab-group"
             class:collapsed={group.collapsed}
-            class:dragging={draggedGroupId === group.id}
-            class:drop-before={dropSide({ group: group.id }) === "before"}
-            class:drop-after={dropSide({ group: group.id }) === "after"}
+            class:placeholder={draggingId === group.id}
+            data-group-id={group.id}
             style="--group-color: var(--tab-group-{group.color})"
           >
             <!-- Click folds or unfolds the group, dragging moves it, right-click
@@ -565,7 +821,8 @@
               tabindex="0"
               aria-expanded={!group.collapsed}
               title={groupLabel(group, $tabs)}
-              onmousedown={(e) => handleGroupMouseDown(e, group.id)}
+              onmousedown={handleMouseDown}
+              onpointerdown={(e) => handlePointerDown(e, "group", group.id)}
               onclick={() => handleGroupChipClick(group.id)}
               onkeydown={(e) => handleGroupChipKeydown(e, group.id)}
               oncontextmenu={(e) => handleGroupContextMenu(e, group.id)}
@@ -1060,54 +1317,11 @@
     display: none;
   }
 
-  /* A group dragged by its chip fades, and a mark shows where it will land:
-     before or after the tab or group it is aimed at. */
-  .tab-group.dragging {
-    opacity: 0.5;
-  }
-
-  .tab.drop-before::before,
-  .tab.drop-after::before,
-  .tab-group.drop-before::before,
-  .tab-group.drop-after::before {
-    content: "";
-    position: absolute;
-    top: 4px;
-    bottom: 4px;
-    width: 2px;
-    border-radius: 1px;
-    background: var(--accent);
-    pointer-events: none;
-  }
-
-  .tab.drop-before::before,
-  .tab-group.drop-before::before {
-    left: -2px;
-  }
-
-  .tab.drop-after::before,
-  .tab-group.drop-after::before {
-    right: -2px;
-  }
-
-  .tabbar.side .tab.drop-before::before,
-  .tabbar.side .tab-group.drop-before::before {
-    top: -2px;
-    bottom: auto;
-    left: 0;
-    right: 0;
-    width: auto;
-    height: 2px;
-  }
-
-  .tabbar.side .tab.drop-after::before,
-  .tabbar.side .tab-group.drop-after::before {
-    top: auto;
-    bottom: -2px;
-    left: 0;
-    right: 0;
-    width: auto;
-    height: 2px;
+  /* While a tab or group is dragged, its slot stays open where it would land;
+     a floating copy follows the pointer (see "Live drag"). */
+  .tab.placeholder,
+  .tab-group.placeholder {
+    visibility: hidden;
   }
 
   .group-chip {
@@ -1386,5 +1600,18 @@
 
   @media print {
     .tabbar { display: none !important; }
+  }
+
+  /* The floating copy of a dragged tab or group, lifted above the row. It is a
+     clone made in beginDrag, so Svelte sees no element with this class. */
+  .tabbar :global(.tab-drag-ghost) {
+    position: fixed;
+    margin: 0;
+    z-index: 1000;
+    pointer-events: none;
+    background: var(--bg-overlay);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-menu);
+    transition: none;
   }
 </style>
