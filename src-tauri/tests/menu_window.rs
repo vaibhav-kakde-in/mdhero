@@ -49,6 +49,20 @@ fn run() {
         "window submenu should expose exactly Minimize and Zoom"
     );
 
+    // Hide, Hide Others and Show All are macOS only: on Windows a hidden window
+    // could not be brought back (#291).
+    let app_menu = menu.items().unwrap().remove(0);
+    let hide_items = app_menu
+        .as_submenu()
+        .expect("the first menu should be the app menu")
+        .items()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item.as_predefined_menuitem()?.text().ok())
+        .filter(|text| !text.is_empty())
+        .count();
+    assert_eq!(hide_items, if cfg!(target_os = "macos") { 3 } else { 0 });
+
     // The pre-existing Edit > Find item (Cmd+F) must remain intact.
     let edit = menu
         .items()
